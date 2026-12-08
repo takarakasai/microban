@@ -31,4 +31,10 @@ python cad/hd1910/tools/check_interference.py <HD-1910-C001.stp>       # 全 19 
 ```
 
 HD-1910 の STEP は [JoyandAI/OpenMicroDuck](https://github.com/JoyandAI/OpenMicroDuck) の `cad/HD-1910-C001-20260902.stp` を使っています（CC BY-NC-SA のため同梱していません）。
+## 組立全体（`microban_hd1910.step`）
+
+サーボ 19 個を HD-1910 に、上の 6 部品を修正版に入れ替え、肘の DC15 アイドルキャップとそのネジを外した組立です。
+Onshape の「Create → Import」でこのファイルを取り込むと、組立（Assembly）と部品（Part Studio）が作られます。
+作り直す場合は `python cad/hd1910/tools/build_assembly.py cad/microban.step <HD-1910-C001.stp> cad/hd1910/step cad/hd1910/microban_hd1910.step` を実行します。
+
 `preview/` に、元の部品と修正後の部品を並べた画像があります。Onshape で確認する場合は、`step/` のファイルを新しいドキュメントに Import してください。
