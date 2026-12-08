@@ -10,6 +10,7 @@ Usage:
 
 import argparse
 
+from constants import SERVO_MODEL
 from scheduler import Scheduler
 from sim.mujoco_input import MuJoCoInputSource
 from sim.mujoco_controller import MuJoCoController
@@ -31,7 +32,7 @@ def main() -> None:
 
     input_source = MuJoCoInputSource(move_keys={"h": "head", "s": "squat", "v": "walk"})
     controller = MuJoCoController(
-        mjcf_path="src/model/mjcf/scene.xml",
+        mjcf_path="src/model/mjcf/scene_hd1910.xml" if SERVO_MODEL == "hd1910" else "src/model/mjcf/scene.xml",
         key_callback=input_source.key_callback,
         reset_source=input_source,
         delay_act_steps=args.delay_act,

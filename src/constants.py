@@ -96,6 +96,11 @@ HD1910_KP_PER_XL330_KP: float = 0.08    # fallback for any other XL330 gain valu
 HD1910_KD_FALLBACK: int = 40
 HD1910_GOAL_TORQUE: int = 980           # 0.1 % units, sent with every goal position
 
+# Simulation actuator model for the HD-1910 (BAM m6 fit, STS3215 control law, kp in HD-1910
+# firmware units). The current cap is the protection current written by hd1910_setup.py.
+HD1910_BAM_PARAMS: str = "model/bam/hd1910_m6.json"   # relative to src/
+HD1910_MAX_CURRENT: float = 3.25
+
 # Position P Gain (Dynamixel register value)
 KP_DEFAULT: int = 400        # ~0.886 Nm/rad in MuJoCo
 KP_RL: int = 125             # ~0.277 Nm/rad in MuJoCo

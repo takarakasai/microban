@@ -15,7 +15,9 @@ dependencies = [
 
 [dependency-groups]
 sim = [
-    "better-actuator-models",
+    # Pinned: the simulation uses the MujocoController(vin_drop_gain, max_current) API,
+    # which later bam versions (incl. PyPI 1.0.3) replaced.
+    "better-actuator-models @ git+https://github.com/Rhoban/bam.git@34936e21002e1cd85c35f1c596cff9c3c01104ac",
     "mujoco>=3.8.1",
 ]
 

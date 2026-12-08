@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import mujoco
+import numpy as np
 import mujoco.viewer
 
 if TYPE_CHECKING:
@@ -17,6 +18,8 @@ from bam.model import load_model as bam_load_model
 from bam.mujoco import MujocoController as BamController
 
 from constants import MOTOR_TO_ID, ID_TO_MOTOR, NEUTRAL_POSE, KP_DEFAULT, BAM_VIN, BAM_VOLTAGE_DROP_GAIN, BAM_VIN_MIN, BAM_MAX_CURRENT
+from constants import SERVO_MODEL, HD1910_BAM_PARAMS, HD1910_MAX_CURRENT
+from gains import xl330_kp_to_hd1910_pd, hd1910_kp_to_xl330
 
 
 class _DelayBuffer:
@@ -112,9 +115,18 @@ class MuJoCoController:
             for mid in MOTOR_TO_ID.values()
         }
 
-        # BAM motor model — XL330 m6 (DC motor + Stribeck + load-dependent friction)
-        bam_model = bam_load_model(motor_name="xl330", model="m6")
-        bam_model.actuator.kp = KP_DEFAULT
+        # BAM motor model (DC motor + Stribeck + load-dependent friction).
+        # XL330: bundled m6 fit, kp in XL330 units. HD-1910: m6 fit with the STS3215 control
+        # law, kp in HD-1910 firmware units (the rest of the code still talks XL330 units).
+        self._hd1910 = SERVO_MODEL == "hd1910"
+        if self._hd1910:
+            bam_model = bam_load_model(str(Path(__file__).resolve().parents[1] / HD1910_BAM_PARAMS))
+            bam_model.actuator.kp = xl330_kp_to_hd1910_pd(KP_DEFAULT)[0]
+            max_current = HD1910_MAX_CURRENT
+        else:
+            bam_model = bam_load_model(motor_name="xl330", model="m6")
+            bam_model.actuator.kp = KP_DEFAULT
+            max_current = BAM_MAX_CURRENT
         bam_model.actuator.vin = BAM_VIN
         self._bam = BamController(
             bam_model,
@@ -123,9 +135,10 @@ class MuJoCoController:
             self._data,
             vin_drop_gain=BAM_VOLTAGE_DROP_GAIN,
             vin_min=BAM_VIN_MIN,
-            max_current=BAM_MAX_CURRENT,
+            max_current=max_current,
         )
         self._bam.reset(self._data.qpos)
+        self._reset_actuator_state()
 
         self._viewer = mujoco.viewer.launch_passive(
             self._model, self._data, key_callback=key_callback
@@ -139,15 +152,28 @@ class MuJoCoController:
     def viewer_opt(self) -> mujoco.MjvOption:
         return self._viewer.opt
 
+    def _reset_actuator_state(self) -> None:
+        # The Feetech (STS3215-law) actuator keeps a rate-limited target; this bam version
+        # does not initialise it in MujocoController.reset(), so do it here.
+        actuator = self._bam.model.actuator
+        if hasattr(actuator, "default_max_velocity"):
+            actuator.q_target_smooth = np.array(self._bam.q_target, dtype=float)
+
+    def _to_bam_kp(self, kp: float) -> float:
+        return xl330_kp_to_hd1910_pd(int(kp))[0] if self._hd1910 else kp
+
     def set_kp(self, kp: float) -> None:
-        self._bam.model.actuator.kp = kp
+        """kp in XL330 units, like the rest of the code."""
+        self._bam.model.actuator.kp = self._to_bam_kp(kp)
 
     def sync_read_kp(self, ids: list[int]) -> list[int]:
         kp = int(self._bam.model.actuator.kp)
+        if self._hd1910:
+            kp = hd1910_kp_to_xl330(kp)
         return [kp] * len(ids)
 
     def sync_write_kp(self, ids: list[int], gains: list[int]) -> None:
-        self._bam.model.actuator.kp = gains[0]
+        self._bam.model.actuator.kp = self._to_bam_kp(gains[0])
 
     def sync_write_torque_enable(self, ids: list[int], values: list[bool]) -> None:
         pass
@@ -266,6 +292,7 @@ class MuJoCoController:
                 self._data.qpos[self._name_to_qpos_idx[name]] = angle
         mujoco.mj_forward(self._model, self._data)
         self._bam.reset(self._data.qpos)
+        self._reset_actuator_state()
         for mid in MOTOR_TO_ID.values():
             neutral = self._data.qpos[self._name_to_qpos_idx[ID_TO_MOTOR[mid]]]
             self._delay_act[mid].fill(neutral)
