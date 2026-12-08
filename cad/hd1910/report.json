@@ -1,0 +1,44 @@
+{
+ "spacer": {
+  "vol_before": 185.8,
+  "vol_after": 58.0,
+  "removed": 127.8,
+  "solids": 2,
+  "valid": true
+ },
+ "chest": {
+  "vol_before": 57923.9,
+  "vol_after": 56846.1,
+  "removed": 1077.8,
+  "solids": 1,
+  "valid": true
+ },
+ "trunk_top": {
+  "vol_before": 22602.1,
+  "vol_after": 21880.9,
+  "removed": 721.2,
+  "solids": 1,
+  "valid": true
+ },
+ "head": {
+  "vol_before": 39844.3,
+  "vol_after": 39802.0,
+  "removed": 42.3,
+  "solids": 1,
+  "valid": true
+ },
+ "shoulder": {
+  "vol_before": 8777.9,
+  "vol_after": 8741.3,
+  "removed": 36.6,
+  "solids": 1,
+  "valid": true
+ },
+ "radius": {
+  "vol_before": 21925.8,
+  "vol_after": 22010.7,
+  "removed": -85.0,
+  "solids": 1,
+  "valid": true
+ }
+}

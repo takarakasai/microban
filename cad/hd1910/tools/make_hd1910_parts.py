@@ -41,10 +41,16 @@ from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
 # spacer: the rotating rear horn passes through its middle -> two clean blocks
 SPACER_GAP = [BRepPrimAPI_MakeBox(gp_Pnt(-6.8, 4.0, -24.0), gp_Pnt(6.8, 11.0, -15.0)).Shape()]
 
+# space for the cable plug: the HD-1910 sockets open on the +x/-x side faces (y -12..-5.5, z -19.3..-15)
+def box(x0, y0, z0, x1, y1, z1):
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    return BRepPrimAPI_MakeBox(gp_Pnt(x0, y0, z0), gp_Pnt(x1, y1, z1)).Shape()
+PLUG_PX = [box(9.9, -13.5, -20.5, 20.5, -4.0, -13.8)]
+
 PLAN = {
     "spacer": ([1, 3, 8, 12], STATIC_IDLE + SPACER_GAP),
     "chest": ([14, 15], STATIC_IDLE),
-    "trunk_top": ([16], STATIC_IDLE),
+    "trunk_top": ([16], STATIC_IDLE + PLUG_PX),
     "head": ([16], OUT_SCREW),
     "shoulder": ([17, 18], OUT_SCREW),
     "radius": ([5, 7], RADIUS_IDLE),
