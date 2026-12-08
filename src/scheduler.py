@@ -47,6 +47,10 @@ class Scheduler:
         self.input_source = input_source
 
         self.observer = Observer(self.controller)
+        # The HD-1910 returns current in the same bus read as position, so the overcurrent
+        # safety can use measured current instead of the XL330-specific proxy.
+        if getattr(self.controller, "measures_current_for_free", False):
+            self.observer.observe_current = True
 
         # All moves are registered here. They only run when activated via user_input.active_moves.
         self.registered_moves: dict[str, Move] = moves if moves is not None else {

@@ -71,6 +71,31 @@ MOTOR_SIGN = {
     "head": 1.0,
 }
 
+# Servo model on the bus: "hd1910" (Feetech HD-1910-C001, FT-HLS protocol) or "xl330"
+# (Dynamixel XL330-M288-T, the original Microban build).
+SERVO_MODEL: str = "hd1910"
+
+# --- Feetech HD-1910 -------------------------------------------------------------------
+# Direction of the HD-1910 encoder relative to the XL330 convention used by MOTOR_SIGN.
+# The XL330 counts up counter-clockwise; the HD-1910 datasheet says 0 -> 4095 is clockwise.
+# VERIFY on one motor with `python src/hd1910_setup.py watch <id>` before the first run.
+HD1910_DIRECTION: float = -1.0
+
+# Per-joint zero offset [rad], added after the direction flip. Fill these in after
+# assembly if a horn could not be mounted exactly at neutral (raw 2048).
+HD1910_ZERO_OFFSET: dict[str, float] = {}
+
+# HD-1910 position PD gains (registers 50/51, RAM). These are raw firmware values, not
+# XL330 units. The code keeps asking for KP_DEFAULT / KP_RL (XL330 units, used by the
+# simulation); RobotController maps those two to the HD-1910 pairs below.
+# Factory / BAM-identified pair is 32/40 (OpenMicroDuck readback, firmware 3.46);
+# OpenMicroDuck walks at 6/20. Both are starting points until the policy is retrained.
+HD1910_PD_DEFAULT: tuple[int, int] = (32, 40)
+HD1910_PD_RL: tuple[int, int] = (6, 20)
+HD1910_KP_PER_XL330_KP: float = 0.08    # fallback for any other XL330 gain value
+HD1910_KD_FALLBACK: int = 40
+HD1910_GOAL_TORQUE: int = 980           # 0.1 % units, sent with every goal position
+
 # Position P Gain (Dynamixel register value)
 KP_DEFAULT: int = 400        # ~0.886 Nm/rad in MuJoCo
 KP_RL: int = 125             # ~0.277 Nm/rad in MuJoCo
@@ -85,7 +110,7 @@ BAM_MAX_CURRENT: float = 1.75 # XL330 firmware current limit [A]: clips motor to
 # Overcurrent safety: emergency torque-off when the summed |present_current| of all
 # motors stays above OVERCURRENT_CUTOFF_A for OVERCURRENT_DEBOUNCE_TICKS consecutive ticks.
 # Goal: cut the robot before a current spike (e.g. all motors snapping during a fall) trips the BMS.
-PRESENT_CURRENT_UNIT_A: float = 0.001   # XL330 present_current register unit (1.0 mA/LSB)
+PRESENT_CURRENT_UNIT_A: float = 0.001   # XL330 present_current register unit (1.0 mA/LSB); HD-1910 uses 6.5 mA/LSB (feetech_hls.py)
 OVERCURRENT_CUTOFF_A: float = 15.0      # total pack current threshold (CALIBRATE: below BMS trip, above normal walk peak)
 OVERCURRENT_DEBOUNCE_TICKS: int = 2     # consecutive over-threshold ticks before cutting
 

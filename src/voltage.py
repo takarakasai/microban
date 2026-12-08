@@ -4,22 +4,21 @@
 """Read and print the bus voltage from one or all motors."""
 
 import sys
-from rustypot import Xl330PyController
 
-from constants import MOTOR_TO_ID, ID_TO_MOTOR
+from constants import MOTOR_TO_ID, ID_TO_MOTOR, SERVO_MODEL
+from servo_bus import make_servo_controller
 
 
 def main() -> None:
-    controller = Xl330PyController(
-        serial_port="/dev/ttyAMA0", baudrate=1_000_000, timeout=0.1
-    )
+    controller = make_servo_controller(serial_port="/dev/ttyAMA0", baudrate=1_000_000, timeout=0.1)
 
     if len(sys.argv) > 1:
         motor_ids = [int(sys.argv[1])]
     else:
         motor_ids = list(MOTOR_TO_ID.values())
 
-    controller.sync_write_status_return_level(motor_ids, [1] * len(motor_ids))
+    if SERVO_MODEL == "xl330":
+        controller.sync_write_status_return_level(motor_ids, [1] * len(motor_ids))
 
     for motor_id in motor_ids:
         raw = controller.read_present_input_voltage(motor_id)
