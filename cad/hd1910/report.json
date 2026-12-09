@@ -1,22 +1,22 @@
 {
  "spacer": {
   "vol_before": 185.8,
-  "vol_after": 58.0,
-  "removed": 127.8,
-  "solids": 2,
+  "vol_after": 181.3,
+  "removed": 4.5,
+  "solids": 1,
   "valid": true
  },
  "chest": {
   "vol_before": 57923.9,
-  "vol_after": 56846.1,
-  "removed": 1077.8,
+  "vol_after": 57744.4,
+  "removed": 179.5,
   "solids": 1,
   "valid": true
  },
  "trunk_top": {
   "vol_before": 22602.1,
-  "vol_after": 21880.9,
-  "removed": 721.2,
+  "vol_after": 22459.4,
+  "removed": 142.7,
   "solids": 1,
   "valid": true
  },
@@ -36,8 +36,8 @@
  },
  "radius": {
   "vol_before": 21925.8,
-  "vol_after": 22010.7,
-  "removed": -85.0,
+  "vol_after": 21369.6,
+  "removed": 556.2,
   "solids": 1,
   "valid": true
  }

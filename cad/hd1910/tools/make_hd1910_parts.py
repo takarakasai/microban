@@ -32,11 +32,12 @@ def fuse_all(shs):
 STATIC_IDLE = BODY + [cyl(9.3, -23.0, -19.0), cyl(3.2, -23.4, -19.0)]
 OUT_SCREW = BODY + [cyl(3.1, 6.3, 7.9)]
 # radius is driven by the rear (idle) horn: seat on horn face z=-22.5, bolt with 4x M2 on PCD12
-# the ear loses 3 mm to the horn, so add a 2 mm boss outside (plate -26.5..-22.5 = 4 mm, like tibia/femur)
-RADIUS_ADD = [cyl(9.4, -26.5, -23.5)]
-RADIUS_IDLE = BODY + [cyl(9.7, -22.5, -19.0), cyl(3.1, -30, -19.0)] + \
-    [cyl(1.1, -30, -22.0, x, y) for x, y in ((6, 0), (-6, 0), (0, 6), (0, -6))] + \
-    [cyl(2.1, -30, -25.5, x, y) for x, y in ((6, 0), (-6, 0), (0, 6), (0, -6))]
+# radius (elbow): the outer face of the rear ear sits ~0 mm from the torso when the arm hangs down,
+# so nothing may be added outside. The ear rests on the HD-1910 rear horn face (z=-22.5), the horn's
+# centre screw head locates in a 6.2 mm hole (like the original DC15 idle cap pin); the arm is driven by the
+# front horn as in the original design, so no extra screws are needed.
+RADIUS_ADD = []
+RADIUS_IDLE = BODY + [cyl(9.7, -22.5, -19.0), cyl(3.1, -30, -19.0)]
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
 # spacer: the rotating rear horn passes through its middle -> two clean blocks
 SPACER_GAP = [BRepPrimAPI_MakeBox(gp_Pnt(-6.8, 4.0, -24.0), gp_Pnt(6.8, 11.0, -15.0)).Shape()]
@@ -47,10 +48,13 @@ def box(x0, y0, z0, x1, y1, z1):
     return BRepPrimAPI_MakeBox(gp_Pnt(x0, y0, z0), gp_Pnt(x1, y1, z1)).Shape()
 PLUG_PX = [box(9.9, -13.5, -20.5, 20.5, -4.0, -13.8)]
 
+# rear horn removed on these servos: only the 5 mm output stub (to z=-22.0) needs clearance
+STUB = BODY + [cyl(3.2, -22.6, -19.0)]
+
 PLAN = {
-    "spacer": ([1, 3, 8, 12], STATIC_IDLE + SPACER_GAP),
-    "chest": ([14, 15], STATIC_IDLE),
-    "trunk_top": ([16], STATIC_IDLE + PLUG_PX),
+    "spacer": ([1, 3, 8, 12], STUB),
+    "chest": ([14, 15], STUB),
+    "trunk_top": ([16], STUB + PLUG_PX),
     "head": ([16], OUT_SCREW),
     "shoulder": ([17, 18], OUT_SCREW),
     "radius": ([5, 7], RADIUS_IDLE),
@@ -68,7 +72,7 @@ for part, (mids, cutter_parts) in PLAN.items():
     insts = [l for l in leaves if l["name"] == part]
     for mi in mids:
         m = motors[mi]
-        if part == "radius":
+        if part == "radius" and RADIUS_ADD:
             best = min(insts, key=lambda l: bb(l["shape"].Moved(l["loc"])).Distance(bb(m["shape"].Moved(m["loc"]))))
             rel0 = best["loc"].Inverted().Multiplied(m["loc"])
             f = BRepAlgoAPI_Fuse(shape, fuse_all(RADIUS_ADD).Moved(rel0)); f.Build(); shape = f.Shape()

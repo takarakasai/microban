@@ -1,0 +1,246 @@
+{
+ "plates": [
+  {
+   "file": "plate1_legs.3mf",
+   "parts": {
+    "foot": 2,
+    "hip_dbl_block_left": 1,
+    "hip_dbl_block_right": 1,
+    "ankle_dbl_block": 2,
+    "tibia_left": 1,
+    "tibia_right": 1,
+    "femur_left": 1,
+    "femur_right": 1,
+    "hip": 2,
+    "hd1910_spacer": 4
+   },
+   "footprint": [
+    294,
+    165
+   ],
+   "height": 61.5
+  },
+  {
+   "file": "plate2_torso.3mf",
+   "parts": {
+    "pelvis": 1,
+    "hd1910_chest": 1,
+    "hd1910_trunk_top": 1
+   },
+   "footprint": [
+    217,
+    108
+   ],
+   "height": 108.0
+  },
+  {
+   "file": "plate3_arms_head.3mf",
+   "parts": {
+    "hd1910_shoulder": 2,
+    "hd1910_head": 1,
+    "arm_bearing_support": 2,
+    "humerus": 2,
+    "hd1910_radius": 2,
+    "idle_horn": 4,
+    "idle_cap": 4,
+    "board_spacer": 4
+   },
+   "footprint": [
+    297,
+    84
+   ],
+   "height": 40.0
+  }
+ ],
+ "parts": {
+  "foot": {
+   "qty": 2,
+   "down": "+z",
+   "size": [
+    45.0,
+    90.0,
+    32.0
+   ]
+  },
+  "tibia_left": {
+   "qty": 1,
+   "down": "-x",
+   "size": [
+    50.7,
+    38.5,
+    41.0
+   ]
+  },
+  "tibia_right": {
+   "qty": 1,
+   "down": "+x",
+   "size": [
+    50.7,
+    38.5,
+    41.0
+   ]
+  },
+  "femur_left": {
+   "qty": 1,
+   "down": "-x",
+   "size": [
+    80.0,
+    33.0,
+    41.0
+   ]
+  },
+  "femur_right": {
+   "qty": 1,
+   "down": "+x",
+   "size": [
+    80.0,
+    33.0,
+    41.0
+   ]
+  },
+  "ankle_dbl_block": {
+   "qty": 2,
+   "down": "-z",
+   "size": [
+    27.0,
+    52.0,
+    36.0
+   ]
+  },
+  "hip_dbl_block_left": {
+   "qty": 1,
+   "down": "+z",
+   "size": [
+    27.0,
+    55.5,
+    36.0
+   ]
+  },
+  "hip_dbl_block_right": {
+   "qty": 1,
+   "down": "+z",
+   "size": [
+    27.0,
+    55.5,
+    36.0
+   ]
+  },
+  "hip": {
+   "qty": 2,
+   "down": "-y",
+   "size": [
+    35.0,
+    30.4,
+    61.5
+   ]
+  },
+  "hd1910_spacer": {
+   "qty": 4,
+   "down": "-y",
+   "size": [
+    19.6,
+    3.6,
+    4.7
+   ]
+  },
+  "pelvis": {
+   "qty": 1,
+   "down": "+x",
+   "size": [
+    34.5,
+    66.0,
+    108.0
+   ]
+  },
+  "hd1910_chest": {
+   "qty": 1,
+   "down": "+z",
+   "size": [
+    108.0,
+    66.0,
+    71.5
+   ]
+  },
+  "hd1910_trunk_top": {
+   "qty": 1,
+   "down": "-z",
+   "size": [
+    101.0,
+    66.0,
+    25.2
+   ]
+  },
+  "hd1910_head": {
+   "qty": 1,
+   "down": "-y",
+   "size": [
+    50.0,
+    33.0,
+    40.0
+   ]
+  },
+  "hd1910_shoulder": {
+   "qty": 2,
+   "down": "-y",
+   "size": [
+    28.5,
+    35.0,
+    35.0
+   ]
+  },
+  "humerus": {
+   "qty": 2,
+   "down": "+x",
+   "size": [
+    12.5,
+    27.8,
+    27.8
+   ]
+  },
+  "hd1910_radius": {
+   "qty": 2,
+   "down": "+x",
+   "size": [
+    80.5,
+    18.0,
+    33.0
+   ]
+  },
+  "arm_bearing_support": {
+   "qty": 2,
+   "down": "-x",
+   "size": [
+    32.5,
+    32.0,
+    2.0
+   ]
+  },
+  "idle_horn": {
+   "qty": 4,
+   "down": "+z",
+   "size": [
+    16.0,
+    16.0,
+    4.1
+   ]
+  },
+  "idle_cap": {
+   "qty": 4,
+   "down": "-z",
+   "size": [
+    6.8,
+    6.8,
+    4.6
+   ]
+  },
+  "board_spacer": {
+   "qty": 4,
+   "down": "+z",
+   "size": [
+    6.0,
+    6.0,
+    8.0
+   ]
+  }
+ }
+}

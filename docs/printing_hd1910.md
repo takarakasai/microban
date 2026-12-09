@@ -12,15 +12,15 @@
 | hip | 2 | cad/stl/hip.stl | 軸受け部品（向きに注意） |
 | ankle_dbl_block | 2 | cad/stl/ | |
 | hip_dbl_block_left / right | 1 / 1 | cad/stl/ | |
-| **spacer（HD-1910 版）** | 4 | cad/hd1910/stl/spacer.stl | 1 ファイルに小ブロック 2 個 |
+| **spacer（HD-1910 版）** | 4 | cad/hd1910/stl/spacer.stl | |
 | pelvis | 1 | cad/stl/pelvis.stl | 軸受け部品（向きに注意） |
 | **chest（HD-1910 版）** | 1 | cad/hd1910/stl/chest.stl | |
-| **trunk_top（HD-1910 版）** | 1 | cad/hd1910/stl/trunk_top.stl | 首サーボのホーンとプラグ用の逃げあり |
+| **trunk_top（HD-1910 版）** | 1 | cad/hd1910/stl/trunk_top.stl | 首サーボの出力軸とプラグ用の逃げあり |
 | **head（HD-1910 版）** | 1 | cad/hd1910/stl/head.stl | |
 | arm_bearing_support | 2 | cad/stl/ | 軸受け部品（向きに注意） |
 | **shoulder（HD-1910 版）** | 2 | cad/hd1910/stl/shoulder.stl | 軸受け部品（向きに注意） |
 | humerus | 2 | cad/stl/ | |
-| **radius（HD-1910 版）** | 2 | cad/hd1910/stl/radius.stl | 背面ホーンに M2×5 で 4 本留め |
+| **radius（HD-1910 版）** | 2 | cad/hd1910/stl/radius.stl | 背面側は HD-1910 の背面ホーンに乗るだけ（ネジなし） |
 | idle_horn | 4 | cad/stl/ | 足首・股ロールの反対側の軸受け |
 | idle_cap | **4**（元は 6） | cad/stl/ | 肘用の 2 個は不要 |
 | board_spacer | 4 | cad/stl/ | |

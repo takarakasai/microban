@@ -4,7 +4,7 @@ from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Common
 from OCP.gp import gp_Pnt
 leaves,_=load_asm(sys.argv[1])
-hds=[l for l in leaves if l["name"]=="HD-1910" or l["name"].startswith("XL330")]
+hds=[l for l in leaves if l["name"].startswith(("HD-1910","XL330"))]
 SK=("STP39","BTS2","HD-1910","XL330","battery","charger","switch","BMS","hat","raspberry")
 parts=[(l["name"], l["shape"].Moved(l["loc"])) for l in leaves if not l["name"].startswith(SK)]
 # plug + cable bend envelope, socket at y -12..-5.5, z -19.3..-15, opening on +x and -x faces
