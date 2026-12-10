@@ -2,13 +2,19 @@ import trimesh, numpy as np, os, json, sys
 from trimesh.transformations import rotation_matrix as rm
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")  # usage: make_print_plates.py cad/hd1910/print
 OR={"+z":rm(0,[1,0,0]),"-z":rm(np.pi,[1,0,0]),"+y":rm(np.pi/2,[1,0,0]),"-y":rm(-np.pi/2,[1,0,0]),"+x":rm(-np.pi/2,[0,1,0]),"-x":rm(np.pi/2,[0,1,0])}
-OVERRIDE={"hd1910_trunk_top":"-z","hd1910_radius":"+x"}
+OVERRIDE={"hd1910_trunk_top":"-z"}
 GROUPS=[("legs",[("stl/foot.stl",2),("stl/tibia_left.stl",1),("stl/tibia_right.stl",1),("stl/femur_left.stl",1),("stl/femur_right.stl",1),
                  ("stl/ankle_dbl_block.stl",2),("stl/hip_dbl_block_left.stl",1),("stl/hip_dbl_block_right.stl",1),("stl/hip.stl",2),("hd1910/stl/spacer.stl",4)]),
         ("torso",[("stl/pelvis.stl",1),("hd1910/stl/chest.stl",1),("hd1910/stl/trunk_top.stl",1)]),
         ("arms_head",[("hd1910/stl/head.stl",1),("hd1910/stl/shoulder.stl",2),("stl/humerus.stl",2),("hd1910/stl/radius.stl",2),("stl/arm_bearing_support.stl",2),
                  ("stl/idle_horn.stl",4),("stl/idle_cap.stl",4),("stl/board_spacer.stl",4)])]
+# orientations from the official docs/printing.md "Part Orientation" image: bearing faces up,
+# radius lying with the elbow axis vertical (horn-side ear up). Vector = part-frame direction that must point up.
+UP={"idle_cap":[0,0,1],"hip":[0,0,1],"pelvis":[0,0,-1],"arm_bearing_support":[-1,0,0],"hd1910_shoulder":[1,0,0],"hd1910_radius":[-1,0,0]}
 def orient(m,name):
+    if name in UP:
+        from trimesh.geometry import align_vectors
+        g=m.copy(); g.apply_transform(align_vectors(UP[name],[0,0,1])); g.apply_translation(-g.bounds[0]); return g,"up"+str(UP[name])
     best=None
     for k,t in OR.items():
         g=m.copy(); g.apply_transform(t); z0=g.bounds[0][2]; n=g.face_normals; c=g.triangles_center; a=g.area_faces

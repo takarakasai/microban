@@ -33,9 +33,12 @@
 | plate2_torso.3mf | 胴体：pelvis、chest、trunk_top | 108 mm |
 | plate3_arms_head.3mf | 腕・頭・小物：head、shoulder×2、humerus×2、radius×2、arm_bearing_support×2、idle_horn×4、idle_cap×4、board_spacer×4 | 40 mm |
 
-向きは「ベッドとの接地面が大きく、オーバーハングが少ない」面を自動で選んでいます（trunk_top だけは上面を下にしています）。
-元のガイドで向きの指定がある部品（hip、pelvis、arm_bearing_support、shoulder、idle_horn、idle_cap、radius）は、
-[printing.md の Part Orientation の画像](printing.md#part-orientation) と見比べて、違っていれば Bambu Studio で回してください。
+向きは、元のガイドの [Part Orientation](printing.md#part-orientation) の画像に合わせています。
+hip、pelvis、arm_bearing_support、shoulder は軸受け面が上、radius は肘の軸が垂直（ホーン側の耳が上）、idle_horn と idle_cap は画像と同じ向きです。
+そのほかの部品は、接地面が大きくオーバーハングが少ない面を自動で選んでいます（trunk_top だけは上面を下にしています）。
+
+Bambu Studio で開くと「無効な設定のため、ジオメトリのみ読み込みます」と表示されます。形状だけの 3MF なので正常です。
+プリンタ・フィラメント・プロセスを選んでからスライスしてください。
 
 ## 推奨設定（Bambu Studio）
 
