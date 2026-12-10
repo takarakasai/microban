@@ -35,6 +35,7 @@
 
 向きは、元のガイドの [Part Orientation](printing.md#part-orientation) の画像に合わせています。
 hip、pelvis、arm_bearing_support、shoulder は軸受け面が上、radius は肘の軸が垂直（ホーン側の耳が上）、idle_horn と idle_cap は画像と同じ向きです。
+hip_dbl_block と ankle_dbl_block は横に寝かせています。立てて刷ると、ケーブル用の爪と軸受けの耳が積層の境目で折れやすいためです。
 そのほかの部品は、接地面が大きくオーバーハングが少ない面を自動で選んでいます（trunk_top だけは上面を下にしています）。
 
 Bambu Studio で開くと「無効な設定のため、ジオメトリのみ読み込みます」と表示されます。形状だけの 3MF なので正常です。

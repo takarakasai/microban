@@ -3,6 +3,9 @@ from trimesh.transformations import rotation_matrix as rm
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")  # usage: make_print_plates.py cad/hd1910/print
 OR={"+z":rm(0,[1,0,0]),"-z":rm(np.pi,[1,0,0]),"+y":rm(np.pi/2,[1,0,0]),"-y":rm(-np.pi/2,[1,0,0]),"+x":rm(-np.pi/2,[0,1,0]),"-x":rm(np.pi/2,[0,1,0])}
 OVERRIDE={"hd1910_trunk_top":"-z"}
+# lay the double blocks on their side so the cable clip and the pivot ear are printed with their
+# length inside each layer (printed upright, the clip snapped across the layer lines)
+ALLOW={"hip_dbl_block_left":("+x","-x"),"hip_dbl_block_right":("+x","-x"),"ankle_dbl_block":("+x","-x")}
 GROUPS=[("legs",[("stl/foot.stl",2),("stl/tibia_left.stl",1),("stl/tibia_right.stl",1),("stl/femur_left.stl",1),("stl/femur_right.stl",1),
                  ("stl/ankle_dbl_block.stl",2),("stl/hip_dbl_block_left.stl",1),("stl/hip_dbl_block_right.stl",1),("stl/hip.stl",2),("hd1910/stl/spacer.stl",4)]),
         ("torso",[("stl/pelvis.stl",1),("hd1910/stl/chest.stl",1),("hd1910/stl/trunk_top.stl",1)]),
@@ -17,6 +20,7 @@ def orient(m,name):
         g=m.copy(); g.apply_transform(align_vectors(UP[name],[0,0,1])); g.apply_translation(-g.bounds[0]); return g,"up"+str(UP[name])
     best=None
     for k,t in OR.items():
+        if name in ALLOW and k not in ALLOW[name]: continue
         g=m.copy(); g.apply_transform(t); z0=g.bounds[0][2]; n=g.face_normals; c=g.triangles_center; a=g.area_faces
         on=(n[:,2]<-0.99)&(abs(c[:,2]-z0)<0.05); ov=(n[:,2]<-0.7)&~on
         s=a[on].sum()-a[ov].sum()

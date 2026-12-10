@@ -15,8 +15,8 @@
     "hd1910_spacer": 4
    },
    "footprint": [
-    285,
-    169
+    293,
+    178
    ],
    "height": 41.0
   },
@@ -100,29 +100,29 @@
   },
   "ankle_dbl_block": {
    "qty": 2,
-   "down": "-z",
+   "down": "-x",
    "size": [
-    27.0,
+    36.0,
     52.0,
-    36.0
+    27.0
    ]
   },
   "hip_dbl_block_left": {
    "qty": 1,
-   "down": "+z",
+   "down": "-x",
    "size": [
-    27.0,
+    36.0,
     55.5,
-    36.0
+    27.0
    ]
   },
   "hip_dbl_block_right": {
    "qty": 1,
-   "down": "+z",
+   "down": "+x",
    "size": [
-    27.0,
+    36.0,
     55.5,
-    36.0
+    27.0
    ]
   },
   "hip": {
