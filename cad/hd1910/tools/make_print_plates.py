@@ -5,7 +5,11 @@ OR={"+z":rm(0,[1,0,0]),"-z":rm(np.pi,[1,0,0]),"+y":rm(np.pi/2,[1,0,0]),"-y":rm(-
 OVERRIDE={"hd1910_trunk_top":"-z"}
 # lay the double blocks on their side so the cable clip and the pivot ear are printed with their
 # length inside each layer (printed upright, the clip snapped across the layer lines)
-ALLOW={"hip_dbl_block_left":("+x","-x"),"hip_dbl_block_right":("+x","-x"),"ankle_dbl_block":("+x","-x")}
+# tibia/femur: on their edge (ears standing, ear length horizontal). Lying flat needed ~35 mm tall
+# supports under the upper ear, which came loose during printing; this way needs little support and
+# the ears' length still lies inside each layer.
+ALLOW={"tibia_left":("+y","-y"),"tibia_right":("+y","-y"),"femur_left":("+y","-y"),"femur_right":("+y","-y"),
+       "hip_dbl_block_left":("+x","-x"),"hip_dbl_block_right":("+x","-x"),"ankle_dbl_block":("+x","-x")}
 GROUPS=[("legs",[("stl/foot.stl",2),("stl/tibia_left.stl",1),("stl/tibia_right.stl",1),("stl/femur_left.stl",1),("stl/femur_right.stl",1),
                  ("stl/ankle_dbl_block.stl",2),("stl/hip_dbl_block_left.stl",1),("stl/hip_dbl_block_right.stl",1),("stl/hip.stl",2),("hd1910/stl/spacer.stl",4)]),
         ("torso",[("stl/pelvis.stl",1),("hd1910/stl/chest.stl",1),("hd1910/stl/trunk_top.stl",1)]),

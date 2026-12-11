@@ -4,21 +4,21 @@
    "file": "plate1_legs.3mf",
    "parts": {
     "foot": 2,
+    "femur_left": 1,
+    "femur_right": 1,
     "hip": 2,
     "hip_dbl_block_left": 1,
     "hip_dbl_block_right": 1,
     "ankle_dbl_block": 2,
     "tibia_left": 1,
     "tibia_right": 1,
-    "femur_left": 1,
-    "femur_right": 1,
     "hd1910_spacer": 4
    },
    "footprint": [
-    293,
-    178
+    282,
+    231
    ],
-   "height": 41.0
+   "height": 38.5
   },
   {
    "file": "plate2_torso.3mf",
@@ -64,38 +64,38 @@
   },
   "tibia_left": {
    "qty": 1,
-   "down": "-x",
+   "down": "+y",
    "size": [
+    41.0,
     50.7,
-    38.5,
-    41.0
+    38.5
    ]
   },
   "tibia_right": {
    "qty": 1,
-   "down": "+x",
+   "down": "+y",
    "size": [
+    41.0,
     50.7,
-    38.5,
-    41.0
+    38.5
    ]
   },
   "femur_left": {
    "qty": 1,
-   "down": "-x",
+   "down": "-y",
    "size": [
+    41.0,
     80.0,
-    33.0,
-    41.0
+    33.0
    ]
   },
   "femur_right": {
    "qty": 1,
-   "down": "+x",
+   "down": "-y",
    "size": [
+    41.0,
     80.0,
-    33.0,
-    41.0
+    33.0
    ]
   },
   "ankle_dbl_block": {
