@@ -2,7 +2,8 @@ import trimesh, numpy as np, os, json, sys
 from trimesh.transformations import rotation_matrix as rm
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")  # usage: make_print_plates.py cad/hd1910/print
 OR={"+z":rm(0,[1,0,0]),"-z":rm(np.pi,[1,0,0]),"+y":rm(np.pi/2,[1,0,0]),"-y":rm(-np.pi/2,[1,0,0]),"+x":rm(-np.pi/2,[0,1,0]),"-x":rm(np.pi/2,[0,1,0])}
-OVERRIDE={"hd1910_trunk_top":"-z"}
+# keep the orientations used before the fit-clearance change (the clearance cuts shift the auto score slightly)
+OVERRIDE={"trunk_top":"-z","ankle_dbl_block":"-x","spacer":"-y","humerus":"+x"}
 # lay the double blocks on their side so the cable clip and the pivot ear are printed with their
 # length inside each layer (printed upright, the clip snapped across the layer lines)
 # tibia/femur: on their edge (ears standing, ear length horizontal). Lying flat needed ~35 mm tall
@@ -10,14 +11,16 @@ OVERRIDE={"hd1910_trunk_top":"-z"}
 # the ears' length still lies inside each layer.
 # (kept lying flat at the user's choice, 2026-12-11: use Tree Strong supports under the upper ear)
 ALLOW={"hip_dbl_block_left":("+x","-x"),"hip_dbl_block_right":("+x","-x"),"ankle_dbl_block":("+x","-x")}
-GROUPS=[("legs",[("stl/foot.stl",2),("stl/tibia_left.stl",1),("stl/tibia_right.stl",1),("stl/femur_left.stl",1),("stl/femur_right.stl",1),
-                 ("stl/ankle_dbl_block.stl",2),("stl/hip_dbl_block_left.stl",1),("stl/hip_dbl_block_right.stl",1),("stl/hip.stl",2),("hd1910/stl/spacer.stl",4)]),
-        ("torso",[("stl/pelvis.stl",1),("hd1910/stl/chest.stl",1),("hd1910/stl/trunk_top.stl",1)]),
-        ("arms_head",[("hd1910/stl/head.stl",1),("hd1910/stl/shoulder.stl",2),("stl/humerus.stl",2),("hd1910/stl/radius.stl",2),("stl/arm_bearing_support.stl",2),
+# hd1910/fit/stl = HD-1910 changes + fit clearance (tools/add_clearance.py); idle_horn/idle_cap/board_spacer are unchanged
+F="hd1910/fit/stl/"
+GROUPS=[("legs",[(F+"foot.stl",2),(F+"tibia_left.stl",1),(F+"tibia_right.stl",1),(F+"femur_left.stl",1),(F+"femur_right.stl",1),
+                 (F+"ankle_dbl_block.stl",2),(F+"hip_dbl_block_left.stl",1),(F+"hip_dbl_block_right.stl",1),(F+"hip.stl",2),(F+"spacer.stl",4)]),
+        ("torso",[(F+"pelvis.stl",1),(F+"chest.stl",1),(F+"trunk_top.stl",1)]),
+        ("arms_head",[(F+"head.stl",1),(F+"shoulder.stl",2),(F+"humerus.stl",2),(F+"radius.stl",2),(F+"arm_bearing_support.stl",2),
                  ("stl/idle_horn.stl",4),("stl/idle_cap.stl",4),("stl/board_spacer.stl",4)])]
 # orientations from the official docs/printing.md "Part Orientation" image: bearing faces up,
 # radius lying with the elbow axis vertical (horn-side ear up). Vector = part-frame direction that must point up.
-UP={"idle_cap":[0,0,1],"hip":[0,0,1],"pelvis":[0,0,-1],"arm_bearing_support":[-1,0,0],"hd1910_shoulder":[1,0,0],"hd1910_radius":[-1,0,0]}
+UP={"idle_cap":[0,0,1],"hip":[0,0,1],"pelvis":[0,0,-1],"arm_bearing_support":[-1,0,0],"shoulder":[1,0,0],"radius":[-1,0,0]}
 def orient(m,name):
     if name in UP:
         from trimesh.geometry import align_vectors
@@ -49,7 +52,7 @@ out=sys.argv[1]; os.makedirs(out,exist_ok=True); summ=[]; parts={}; n=0
 for gname,lst in GROUPS:
     items=[]
     for f,q in lst:
-        name=("hd1910_" if "hd1910" in f else "")+os.path.basename(f)[:-4]
+        name=os.path.basename(f)[:-4]
         g,k=orient(trimesh.load(os.path.join(R,f)),name); parts[name]=dict(qty=q,down=k,size=[round(v,1) for v in g.extents])
         items+= [(name,g)]*q
     for pl in pack(items):
