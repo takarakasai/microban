@@ -45,6 +45,7 @@ class MuJoCoInputSource(InputSource):
         self._reset_requested = threading.Event()
         self._viewer_opt: "MjvOption | None" = None
         self._show_torque = False
+        self._gamepad: InputSource | None = None
 
     def set_viewer_opt(self, opt: "MjvOption") -> None:
         """Bind the viewer MjvOption so [i] can toggle the IMU site frame."""
@@ -59,7 +60,18 @@ class MuJoCoInputSource(InputSource):
         """Return True (and clear the flag) if a reset was requested since last call."""
         return self._reset_requested.is_set() and not self._reset_requested.clear() or False
 
+    def attach_gamepad(self, gamepad: InputSource) -> None:
+        """Also take input from a gamepad (started and stopped together with this source)."""
+        self._gamepad = gamepad
+
+    def set_velocity(self, axis: str, value: float) -> None:
+        """Set one normalized velocity axis directly (used by the gamepad sticks)."""
+        with self._lock:
+            self._state.velocity[axis] = max(-VELOCITY_MAX, min(VELOCITY_MAX, value))
+
     def start(self) -> None:
+        if self._gamepad is not None:
+            self._gamepad.start()
         print("MuJoCo viewer keyboard controls:")
         for char, name in self._move_keys_display.items():
             print(f"  [{char}]      toggle move '{name}'")
@@ -71,7 +83,8 @@ class MuJoCoInputSource(InputSource):
         print("  [q]       quit")
 
     def stop(self) -> None:
-        pass
+        if self._gamepad is not None:
+            self._gamepad.stop()
 
     def read(self) -> UserInput:
         with self._lock:

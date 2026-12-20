@@ -32,7 +32,7 @@ def _another_session_running() -> bool:
 
 # Which moves can be toggled from the gamepad / keyboard.
 MOVE_KEYS = {"h": "head", "s": "squat", "v": "walk"}
-GAMEPAD_BUTTON_MOVES = {"A": "walk"}
+GAMEPAD_BUTTON_MOVES = {"A": "walk", "X": "squat", "Y": "head"}
 
 
 def build_input_source() -> InputSource:

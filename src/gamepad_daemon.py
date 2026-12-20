@@ -34,7 +34,9 @@ from input.gamepad_input import (
     find_gamepad_path,
     XBOX_BUTTONS,
     TRIGGER_AXES,
-    TRIGGER_PRESS_THRESHOLD,
+    TRIGGER_BUTTONS,
+    select_mapping_for,
+    trigger_pressed,
     JS_EVENT,
     JS_EVENT_AXIS,
     JS_EVENT_BUTTON,
@@ -44,9 +46,8 @@ from input.gamepad_input import (
 REPO = Path(__file__).resolve().parent.parent
 PID_FILE = Path("/tmp/microban_scheduler.pid")
 
-LAUNCH_BUTTON = XBOX_BUTTONS["START"]
 LAUNCH_HOLD_SECONDS = 2.0
-SHUTDOWN_AXES = (TRIGGER_AXES["LT"], TRIGGER_AXES["RT"])  # held together to power off
+SHUTDOWN_TRIGGERS = ("LT", "RT")  # held together to power off
 SHUTDOWN_HOLD_SECONDS = 2.0
 CUT_WIFI = True  # turn Wi-Fi off during a session (better Bluetooth signal)
 
@@ -110,8 +111,17 @@ def wait_for_action(path: str) -> str:
     except OSError:
         return "disconnect"
 
+    # Resolved per connection: the layout can depend on which controller connected.
+    mapping = select_mapping_for(path)
+    if mapping:
+        print(f"Using gamepad mapping: {mapping}", flush=True)
+    launch_button = XBOX_BUTTONS["START"]
+    # Axis triggers are tracked here; button triggers (ZL/ZR) through `held`.
+    trigger_by_axis = {TRIGGER_AXES[t]: t for t in SHUTDOWN_TRIGGERS if t not in TRIGGER_BUTTONS}
+    trigger_buttons = [TRIGGER_BUTTONS[t] for t in SHUTDOWN_TRIGGERS if t in TRIGGER_BUTTONS]
+
     held: dict[int, float] = {}  # button number -> press time (monotonic)
-    triggers_pressed = {axis: False for axis in SHUTDOWN_AXES}
+    triggers_pressed = {axis: False for axis in trigger_by_axis}
     triggers_since: float | None = None  # when both triggers were first held together
     print("Armed — hold START to launch, hold both triggers to power off", flush=True)
     try:
@@ -137,13 +147,13 @@ def wait_for_action(path: str) -> str:
                     else:
                         held.pop(number, None)
                 elif ev_type == JS_EVENT_AXIS and number in triggers_pressed:
-                    triggers_pressed[number] = value >= TRIGGER_PRESS_THRESHOLD
+                    triggers_pressed[number] = trigger_pressed(trigger_by_axis[number], value)
 
             now = time.monotonic()
-            if LAUNCH_BUTTON in held and now - held[LAUNCH_BUTTON] >= LAUNCH_HOLD_SECONDS:
+            if launch_button in held and now - held[launch_button] >= LAUNCH_HOLD_SECONDS:
                 return "launch"
 
-            if all(triggers_pressed.values()):
+            if all(triggers_pressed.values()) and all(b in held for b in trigger_buttons):
                 if triggers_since is None:
                     triggers_since = now
                 elif now - triggers_since >= SHUTDOWN_HOLD_SECONDS:

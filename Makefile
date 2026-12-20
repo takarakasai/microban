@@ -1,4 +1,4 @@
-.PHONY: sync setup run stop shutdown voltage imu sim viewer gamepad-headless-enable gamepad-headless-disable
+.PHONY: sync setup run stop shutdown voltage imu sim viewer gamepad-headless-enable gamepad-headless-disable gamepad-map gamepad-test gamepad-map-local gamepad-test-local
 
 HOST ?= microban
 ID ?=
@@ -47,3 +47,17 @@ gamepad-headless-enable: sync
 
 gamepad-headless-disable:
 	ssh -tt $(HOST) "bash -l -c 'cd microban && sudo bash systemd/install-gamepad-daemon.sh --uninstall'"
+
+# Gamepad mapping wizard (see docs/gamepad.md). Writes ~/.config/microban/gamepad.json
+# on the machine the pad is connected to: the Pi (gamepad-map) or this PC (-local, for make sim).
+gamepad-map: sync
+	ssh -tt $(HOST) "bash -l -c 'cd microban && PYTHONPATH=src .venv/bin/python src/gamepad_map.py'"
+
+gamepad-test: sync
+	ssh -tt $(HOST) "bash -l -c 'cd microban && PYTHONPATH=src .venv/bin/python src/gamepad_map.py --test'"
+
+gamepad-map-local:
+	PYTHONPATH=src uv run src/gamepad_map.py
+
+gamepad-test-local:
+	PYTHONPATH=src uv run src/gamepad_map.py --test

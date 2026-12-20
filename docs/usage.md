@@ -52,7 +52,7 @@ by default; add `HOST=microban-ext` to operate over the secondary network (see t
 
 ## Controlling with a gamepad
 
-A Bluetooth Xbox controller can be used instead of the keyboard. The detailed explanation of the gamepad usage is in [Gamepad Guide](gamepad.md). 
+A Bluetooth Xbox controller (or another pad, after running the mapping wizard) can be used instead of the keyboard, on the robot and in `make sim`. The detailed explanation of the gamepad usage is in [Gamepad Guide](gamepad.md). 
 
 Using a gamepad allows to drive the robot through two different modes: with a terminal (SSH) or fully headless (no SSH, no terminal). The second mode is particularly useful for demonstration purposes, due to the fact that it allows to drive the robot without any computer connected to it.
 

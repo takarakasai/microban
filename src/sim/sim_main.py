@@ -5,10 +5,14 @@
 
 Usage:
     uv run --group sim src/sim/sim_main.py --hz 50
-    make sim 
+    make sim
+
+A gamepad connected to the PC (Linux) is used automatically, together with the viewer
+keyboard; see docs/gamepad.md.
 """
 
 import argparse
+import os
 
 from constants import SERVO_MODEL
 from scheduler import Scheduler
@@ -28,9 +32,17 @@ def main() -> None:
     parser.add_argument("--delay-gyro", type=int, default=3, metavar="TICKS", help="Gyro read delay in ticks")
     parser.add_argument("--delay-quat", type=int, default=4, metavar="TICKS", help="Quaternion (projected gravity) read delay in ticks")
     parser.add_argument("--trunk-com-offset", type=float, nargs=3, default=[0.0, 0.0, 0.0], metavar=("X", "Y", "Z"), help="CoM offset on trunk body in meters (body frame)")
+    parser.add_argument("--no-gamepad", action="store_true", help="Ignore a connected gamepad (keyboard only)")
     args = parser.parse_args()
 
     input_source = MuJoCoInputSource(move_keys={"h": "head", "s": "squat", "v": "walk"})
+    if not args.no_gamepad and os.environ.get("MICROBAN_INPUT", "auto").lower() != "keyboard":
+        # Linux only (/dev/input/js*); elsewhere this finds nothing and the keyboard is used.
+        from input.gamepad_input import find_gamepad_path
+        from sim.sim_gamepad import SimGamepadInputSource
+
+        if find_gamepad_path() is not None:
+            input_source.attach_gamepad(SimGamepadInputSource(input_source))
     controller = MuJoCoController(
         mjcf_path="src/model/mjcf/scene_hd1910.xml" if SERVO_MODEL == "hd1910" else "src/model/mjcf/scene.xml",
         key_callback=input_source.key_callback,
