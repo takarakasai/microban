@@ -34,7 +34,7 @@ from input.gamepad_input import (
     find_gamepad_path,
     XBOX_BUTTONS,
     TRIGGER_AXES,
-    TRIGGER_PRESS_THRESHOLD,
+    trigger_pressed,
     JS_EVENT,
     JS_EVENT_AXIS,
     JS_EVENT_BUTTON,
@@ -47,6 +47,7 @@ PID_FILE = Path("/tmp/microban_scheduler.pid")
 LAUNCH_BUTTON = XBOX_BUTTONS["START"]
 LAUNCH_HOLD_SECONDS = 2.0
 SHUTDOWN_AXES = (TRIGGER_AXES["LT"], TRIGGER_AXES["RT"])  # held together to power off
+SHUTDOWN_TRIGGER_BY_AXIS = {TRIGGER_AXES["LT"]: "LT", TRIGGER_AXES["RT"]: "RT"}
 SHUTDOWN_HOLD_SECONDS = 2.0
 CUT_WIFI = True  # turn Wi-Fi off during a session (better Bluetooth signal)
 
@@ -137,7 +138,7 @@ def wait_for_action(path: str) -> str:
                     else:
                         held.pop(number, None)
                 elif ev_type == JS_EVENT_AXIS and number in triggers_pressed:
-                    triggers_pressed[number] = value >= TRIGGER_PRESS_THRESHOLD
+                    triggers_pressed[number] = trigger_pressed(SHUTDOWN_TRIGGER_BY_AXIS[number], value)
 
             now = time.monotonic()
             if LAUNCH_BUTTON in held and now - held[LAUNCH_BUTTON] >= LAUNCH_HOLD_SECONDS:

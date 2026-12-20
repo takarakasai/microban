@@ -3,6 +3,7 @@
 
 import os
 import glob
+import json
 import struct
 import select
 import threading
@@ -48,8 +49,93 @@ TRIGGER_AXES = {"LT": 4, "RT": 5}
 TRIGGER_PRESS_THRESHOLD = 0
 
 
+# Per-trigger "pressed" direction: True when pressing the trigger raises the axis value
+# (the usual case). A mapping file can flip it for pads whose triggers go the other way.
+TRIGGER_PRESSED_HIGH = {"LT": True, "RT": True}
+
+# The constants above are the defaults. A mapping file written by
+# `src/gamepad_map.py` (one per controller, see docs/gamepad.md) overrides them, so a
+# different pad (wired Xbox, PlayStation, generic USB...) works without code edits.
+# Location: $MICROBAN_GAMEPAD_CONFIG, else ~/.config/microban/gamepad.json.
+DEFAULT_MAPPING_PATH = Path.home() / ".config" / "microban" / "gamepad.json"
+MAPPING_PATH = Path(os.environ.get("MICROBAN_GAMEPAD_CONFIG", str(DEFAULT_MAPPING_PATH)))
+MAPPING_NAME: str | None = None  # controller name recorded in the mapping file, if any
+
+
+def apply_mapping(mapping: dict) -> None:
+    """Override the module-level layout constants from a mapping dict (see gamepad_map.py)."""
+    global _AXIS_LX, _AXIS_LY, _AXIS_RX, VX_SIGN, VY_SIGN, VTHETA_SIGN
+    global TRIGGER_PRESS_THRESHOLD, MAPPING_NAME
+
+    axes = mapping.get("axes", {})
+    if "vx" in axes:
+        _AXIS_LY, VX_SIGN = int(axes["vx"]["axis"]), float(axes["vx"]["sign"])
+    if "vy" in axes:
+        _AXIS_LX, VY_SIGN = int(axes["vy"]["axis"]), float(axes["vy"]["sign"])
+    if "vtheta" in axes:
+        _AXIS_RX, VTHETA_SIGN = int(axes["vtheta"]["axis"]), float(axes["vtheta"]["sign"])
+
+    # Update in place: other modules (gamepad_daemon) hold references to these dicts.
+    for name, number in mapping.get("buttons", {}).items():
+        XBOX_BUTTONS[name.upper()] = int(number)
+    for name, trig in mapping.get("triggers", {}).items():
+        TRIGGER_AXES[name.upper()] = int(trig["axis"])
+        TRIGGER_PRESSED_HIGH[name.upper()] = bool(trig.get("pressed_high", True))
+        if "threshold" in trig:
+            # One shared threshold is enough in practice; keep the last one written.
+            TRIGGER_PRESS_THRESHOLD = int(trig["threshold"])
+
+    MAPPING_NAME = mapping.get("name")
+
+
+def load_mapping(path: Path = MAPPING_PATH) -> bool:
+    """Apply the mapping file at `path` if it exists. Returns True if one was loaded."""
+    if not path.is_file():
+        return False
+    try:
+        apply_mapping(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        print(f"Ignoring invalid gamepad mapping {path}: {exc}", flush=True)
+        return False
+    return True
+
+
+MAPPING_LOADED = load_mapping()
+
+
+def trigger_pressed(trigger: str, value: int) -> bool:
+    """True if raw axis `value` means the trigger ("LT"/"RT") is held down."""
+    if TRIGGER_PRESSED_HIGH.get(trigger, True):
+        return value >= TRIGGER_PRESS_THRESHOLD
+    return value <= TRIGGER_PRESS_THRESHOLD
+
+
+def gamepad_name(path: str) -> str | None:
+    """Return the controller name reported by the kernel (JSIOCGNAME), or None."""
+    try:
+        import fcntl
+
+        buf = bytearray(128)
+        jsiocgname = (2 << 30) | (len(buf) << 16) | (ord("j") << 8) | 0x13
+        fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
+        try:
+            fcntl.ioctl(fd, jsiocgname, buf)
+        finally:
+            os.close(fd)
+        return buf.split(b"\0", 1)[0].decode("utf-8", "replace") or None
+    except (ImportError, OSError):
+        return None
+
+
 def find_gamepad_path() -> str | None:
-    """Return the first joystick device path (/dev/input/js*), or None."""
+    """Return the gamepad device path, or None.
+
+    $MICROBAN_GAMEPAD_DEVICE picks one explicitly (useful on a PC where js0 may be
+    another device); otherwise the first /dev/input/js* is used.
+    """
+    forced = os.environ.get("MICROBAN_GAMEPAD_DEVICE")
+    if forced:
+        return forced if os.path.exists(forced) else None
     paths = sorted(glob.glob("/dev/input/js*"))
     return paths[0] if paths else None
 
@@ -109,7 +195,12 @@ class GamepadInputSource(InputSource):
                 "No gamepad found. Pair the controller (bluetoothctl) and check /dev/input/js*."
             )
         self._fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)
-        print(f"Gamepad detected: {path}", end="\r\n", flush=True)
+        name = gamepad_name(path)
+        print(f"Gamepad detected: {path} ({name or 'unknown'})", end="\r\n", flush=True)
+        if MAPPING_LOADED:
+            print(f"Using gamepad mapping {MAPPING_PATH}", end="\r\n", flush=True)
+            if MAPPING_NAME and name and MAPPING_NAME != name:
+                print(f"  warning: mapping was made for '{MAPPING_NAME}'", end="\r\n", flush=True)
         self._running = True
         self._thread = threading.Thread(target=self._read_loop, daemon=True)
         self._thread.start()

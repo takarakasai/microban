@@ -33,11 +33,13 @@ When the controller is connected, the `make run` command uses it as input automa
 - **Left stick**: `vx` (up/down), `vy` (left/right)
 - **Right stick** (left/right): `vtheta`
 - **A**: toggle the `walk` move
+- **X**: toggle the `squat` move
+- **Y**: toggle the `head` move
 - **B**: stop the scheduler (writes the stop flag)
 - **View/Back** button: toggle the IMU/gyro display
 
 Axis and button numbers vary between controllers (especially over Bluetooth) — if
-something doesn't respond as expected, see [Remapping](#remapping-for-your-controller).
+something doesn't respond as expected, run the [mapping wizard](#mapping-wizard-any-controller).
 
 Every input source emits a **normalized** command in `[-1, 1]` per axis. The physical
 limits are applied centrally by `scale_velocity()` in the scheduler, so they are
@@ -84,7 +86,41 @@ To disable the headless mode, run the following command (after powering off the 
 make gamepad-headless-disable
 ```
 
-## Remapping for your controller
+## Mapping wizard (any controller)
+
+Any controller that Linux exposes as `/dev/input/js*` can be used (Xbox over Bluetooth or
+USB, PlayStation DualShock/DualSense, generic USB pads). Their axis and button numbers
+differ, so instead of editing code, run the wizard once per controller. It asks you to
+move each stick and press each button, and writes the numbers it sees (and the stick
+directions) to `~/.config/microban/gamepad.json` on the machine the pad is connected to:
+
+```
+make gamepad-map           # on the robot (pad paired with the Pi, over SSH)
+make gamepad-test          # check: shows vx / vy / vtheta and button names live
+```
+
+Press Enter to skip a step (the previous value is kept, so you can re-run it to fix
+just one control). The robot (`make run`), the headless daemon and the simulation load
+the file automatically. `MICROBAN_GAMEPAD_CONFIG=/path/file.json` uses another file,
+and `MICROBAN_GAMEPAD_DEVICE=/dev/input/js1` picks a device when `js0` is not the pad.
+
+Headless mode needs SSH to run the wizard, so disable it first (see above).
+
+## Simulation with a gamepad
+
+`make sim` uses a gamepad connected to the PC (Linux only), on top of the viewer
+keyboard, with the same mapping as on the robot:
+
+- **Left stick**: `vx` / `vy`, **right stick**: `vtheta` (absolute, like on the robot)
+- **A** walk, **X** squat, **Y** head, **B** quit
+- **Start/Menu**: reset the robot to its initial pose
+- **View/Back**: IMU frame + display
+
+Map a PC-side controller with `make gamepad-map-local` / `make gamepad-test-local`.
+`MICROBAN_INPUT=keyboard` or `--no-gamepad` (when running `src/sim/sim_main.py`)
+ignores the pad.
+
+## Remapping by hand
 
 Xbox controllers don't all expose the same axis/button numbers — over Bluetooth the
 kernel often uses a different layout than the wired `xpad` one. If a stick or button
