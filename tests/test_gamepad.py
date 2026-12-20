@@ -131,3 +131,66 @@ def test_sim_gamepad_drives_viewer_input(gp, tmp_path):
     assert target.read().velocity == {"vx": 0.0, "vy": 0.0, "vtheta": 0.0}
     pad._handle_button(gp.XBOX_BUTTONS["B"])
     assert stop.exists()
+
+
+def test_switch_pro_layout_is_picked_by_name(gp, tmp_path, monkeypatch):
+    """8BitDo Ultimate 2C (Switch mode) shows up as a Pro Controller through hid-nintendo."""
+    monkeypatch.setattr(gp, "gamepad_name", lambda path: "Pro Controller")
+    stop = tmp_path / "stop"
+    src = gp.GamepadInputSource(button_moves={"A": "walk", "X": "squat", "Y": "head"},
+                                device_path="/dev/input/js0", stop_flag_path=str(stop))
+    assert "Switch" in src._mapping
+    src._handle_button(1)  # A (right face button)
+    src._handle_button(3)  # Y (left face button)
+    assert src.read().active_moves == {"walk", "head"}
+    src._handle_button(0)  # B (bottom face button)
+    assert stop.exists()
+    assert gp.TRIGGER_BUTTONS == {"LT": 7, "RT": 8}
+
+    # Another controller afterwards gets the Xbox defaults back.
+    monkeypatch.setattr(gp, "gamepad_name", lambda path: "Xbox Wireless Controller")
+    assert gp.select_mapping_for("/dev/input/js0") is None
+    assert gp.XBOX_BUTTONS["A"] == 0 and gp.TRIGGER_BUTTONS == {}
+
+
+def test_mapping_file_wins_over_builtin(gp, tmp_path, monkeypatch):
+    path = tmp_path / "gamepad.json"
+    path.write_text(json.dumps({"buttons": {"A": 5}}))
+    assert gp.load_mapping(path)
+    monkeypatch.setattr(gp, "gamepad_name", lambda p: "Pro Controller")
+    assert gp.select_mapping_for("/dev/input/js0") == str(path)
+    assert gp.XBOX_BUTTONS["A"] == 5
+
+
+def test_wizard_accepts_trigger_buttons(gp):
+    from gamepad_map import Event, run_wizard
+
+    events = [Event("skip")] * 3 + [Event("button", 7, 1), Event("button", 7, 0), Event("button", 8, 1)]
+    events += [Event("button", 7, 1), Event("button", 1, 1)] + [Event("skip")] * 5
+    mapping = run_wizard(iter(events), {}, None, say=lambda _: None)
+    assert mapping.triggers == {"LT": {"button": 7}, "RT": {"button": 8}}
+    assert mapping.buttons == {"A": 1}  # ZL refused for A
+    gp.apply_mapping(mapping.to_json())
+    assert gp.TRIGGER_BUTTONS == {"LT": 7, "RT": 8}
+
+
+def test_daemon_shutdown_with_zl_zr(gp, tmp_path, monkeypatch):
+    import threading
+    import time
+
+    monkeypatch.setattr(gp, "gamepad_name", lambda path: "Pro Controller")
+    import gamepad_daemon
+
+    daemon = importlib.reload(gamepad_daemon)
+    monkeypatch.setattr(daemon, "SHUTDOWN_HOLD_SECONDS", 0.2)
+    fifo = tmp_path / "js0"
+    os.mkfifo(fifo)
+
+    def feed():
+        with open(fifo, "wb", buffering=0) as f:
+            for number in (7, 8):  # ZL, ZR held
+                f.write(gp.JS_EVENT.pack(0, 1, gp.JS_EVENT_BUTTON, number))
+            time.sleep(1.0)
+
+    threading.Thread(target=feed, daemon=True).start()
+    assert daemon.wait_for_action(str(fifo)) == "shutdown"

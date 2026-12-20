@@ -38,8 +38,8 @@ STICK_STEPS = [
     ("vtheta", "Push the RIGHT stick fully LEFT, then let it go"),
 ]
 TRIGGER_STEPS = [
-    ("LT", "Press the LEFT trigger (LT / L2) fully, then release it"),
-    ("RT", "Press the RIGHT trigger (RT / R2) fully, then release it"),
+    ("LT", "Press the LEFT trigger (LT / L2 / ZL) fully, then release it"),
+    ("RT", "Press the RIGHT trigger (RT / R2 / ZR) fully, then release it"),
 ]
 BUTTON_STEPS = [
     ("A", "walk on/off"),
@@ -85,18 +85,25 @@ class Mapping:
         return out
 
 
-def capture_axis(events: Iterator[Event], start_values: dict[int, int], exclude: set[int]) -> AxisCapture | None:
+def capture_axis(events: Iterator[Event], start_values: dict[int, int], exclude: set[int],
+                 button_exclude: set[int] | None = None) -> AxisCapture | int | None:
     """Wait for one axis to be pushed and released; return it, or None if skipped.
 
     The deflection is measured from `start_values` (the startup snapshot; 0 for an axis
     not in it). The first non-excluded axis that moves MOVE_DELTA away from there is the
     one; it is returned once it has come back MOVE_DELTA from its peak.
+
+    With `button_exclude` set (triggers), a button press not in it is accepted too and
+    its number is returned: ZL/ZR on Switch-style pads are buttons, not axes.
     """
     candidate: int | None = None
     peak = 0
     for ev in events:
         if ev.kind == "skip":
             return None
+        if (button_exclude is not None and candidate is None and ev.kind == "button"
+                and ev.value == 1 and ev.number not in button_exclude):
+            return ev.number
         if ev.kind != "axis":
             continue
         start = start_values.get(ev.number, 0)
@@ -131,10 +138,11 @@ def run_wizard(events: Iterator[Event], start_values: dict[int, int], name: str 
     mapping = Mapping(name=name)
 
     used_axes: set[int] = set()
+    used_buttons: set[int] = set()
     for key, prompt in STICK_STEPS:
         say(f"\n{prompt}  [Enter = skip]")
         cap = capture_axis(events, start_values, used_axes)
-        if cap is None:
+        if not isinstance(cap, AxisCapture):
             say("  skipped")
             continue
         sign = 1.0 if cap.peak > 0 else -1.0
@@ -145,9 +153,14 @@ def run_wizard(events: Iterator[Event], start_values: dict[int, int], name: str 
     say("\nTriggers are only used by headless mode (hold both to power off the Pi).")
     for key, prompt in TRIGGER_STEPS:
         say(f"\n{prompt}  [Enter = skip]")
-        cap = capture_axis(events, start_values, used_axes)
+        cap = capture_axis(events, start_values, used_axes, button_exclude=used_buttons)
         if cap is None:
             say("  skipped")
+            continue
+        if not isinstance(cap, AxisCapture):
+            mapping.triggers[key] = {"button": cap}
+            used_buttons.add(cap)
+            say(f"  -> button {cap}")
             continue
         # "Pressed" = within MOVE_DELTA of a full press (about 3/4 travel). The rest value
         # is not used: some drivers report a trigger as 0 until it is first pressed.
@@ -156,7 +169,6 @@ def run_wizard(events: Iterator[Event], start_values: dict[int, int], name: str 
         used_axes.add(cap.axis)
         say(f"  -> axis {cap.axis} (pressed at {cap.peak})")
 
-    used_buttons: set[int] = set()
     for key, role in BUTTON_STEPS:
         say(f"\nPress the button for [{key}]: {role}  [Enter = skip]")
         number = capture_button(events, used_buttons)
@@ -228,7 +240,7 @@ def live_test() -> None:
     """Print the normalized command and button names as the current mapping sees them."""
     fd, path = open_device()
     print(f"{path}: {gp.gamepad_name(path) or 'unknown'}")
-    print(f"mapping: {gp.MAPPING_PATH if gp.MAPPING_LOADED else 'built-in defaults'}")
+    print(f"mapping: {gp.select_mapping_for(path) or 'built-in defaults (Xbox)'}")
     print("Move the sticks / press buttons. Ctrl+C to quit.\n")
     names = {v: k for k, v in gp.XBOX_BUTTONS.items()}
     src = gp.GamepadInputSource.__new__(gp.GamepadInputSource)  # only for _normalize
@@ -242,12 +254,15 @@ def live_test() -> None:
                     vel["vy"] = gp.VY_SIGN * src._normalize(ev.value)
                 elif ev.number == gp._AXIS_RX:
                     vel["vtheta"] = gp.VTHETA_SIGN * src._normalize(ev.value)
-                trig = [t for t, a in gp.TRIGGER_AXES.items() if a == ev.number and gp.trigger_pressed(t, ev.value)]
+                trig = [t for t, a in gp.TRIGGER_AXES.items() if a == ev.number and t not in gp.TRIGGER_BUTTONS
+                        and gp.trigger_pressed(t, ev.value)]
                 extra = f"  {'+'.join(trig)} pressed" if trig else ""
                 print(f"\rvx {vel['vx']:+.2f}  vy {vel['vy']:+.2f}  vtheta {vel['vtheta']:+.2f}{extra}      ",
                       end="", flush=True)
             elif ev.kind == "button" and ev.value == 1:
-                print(f"\nbutton {ev.number} = {names.get(ev.number, '(unmapped)')}")
+                trig = [t for t, b in gp.TRIGGER_BUTTONS.items() if b == ev.number]
+                label = trig[0] if trig else names.get(ev.number, "(unmapped)")
+                print(f"\nbutton {ev.number} = {label}")
     except KeyboardInterrupt:
         print()
     except RuntimeError as exc:

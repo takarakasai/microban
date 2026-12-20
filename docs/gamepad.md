@@ -86,6 +86,38 @@ To disable the headless mode, run the following command (after powering off the 
 make gamepad-headless-disable
 ```
 
+## Switch-style controllers (8BitDo Ultimate 2C Bluetooth, Switch Pro)
+
+Pads made for the Nintendo Switch connect as a "Pro Controller" and are handled by the
+kernel's `hid-nintendo` driver (built as a module in the Raspberry Pi kernel). The
+robot recognizes the name and uses a built-in Switch layout, so no wizard is needed.
+
+Pairing an 8BitDo Ultimate 2C Bluetooth with the Pi: turn it on with **Home**, then
+hold the **Pair** button for 3 s until the status LED blinks fast, and pair it with
+`bluetoothctl` as above (it shows up as `Pro Controller`). Then check:
+
+```
+ls /dev/input/js*                 # js0 should appear
+dmesg | grep -i nintendo          # the driver should report the controller
+sudo modprobe hid_nintendo        # only if nothing appeared
+```
+
+Buttons follow the letters printed on the pad (Nintendo layout: A right, B bottom,
+X top, Y left):
+
+| Button | Robot (`make run`) | Headless mode | Simulation (`make sim`) |
+| :--- | :--- | :--- | :--- |
+| **A** | walk on/off | walk on/off | walk on/off |
+| **B** | stop | stop | quit |
+| **X** / **Y** | squat / head on/off | squat / head on/off | squat / head on/off |
+| **−** | IMU display | | IMU frame + display |
+| **+** | | hold 2 s: start | reset pose |
+| **ZL + ZR** | | hold 2 s: power off the Pi | |
+
+ZL/ZR are digital on these pads, so they are read as buttons. Check everything with
+`make gamepad-test`; if a button is off (older kernels numbered the Nintendo buttons
+differently), run `make gamepad-map`, whose file then takes precedence.
+
 ## Mapping wizard (any controller)
 
 Any controller that Linux exposes as `/dev/input/js*` can be used (Xbox over Bluetooth or
