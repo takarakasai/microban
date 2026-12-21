@@ -24,8 +24,11 @@ from constants import ID_TO_MOTOR, MOTOR_TO_ID, HD1910_PD_DEFAULT
 import feetech_hls as hls
 
 # Register values written by `configure` (OpenMicroDuck hardware readback, firmware 3.46).
+# Address 7 is the "Second ID" on the HD-1910 (checked in Feetech FD 1.9.8.3, fw 3.46),
+# not a return delay. Write the factory value back so servos configured by an older
+# version of this script (which wrote 0 there) get their factory value back.
 EEPROM_CONFIG = [
-    (hls.ADDR_RETURN_DELAY, b"\x00"),
+    (hls.ADDR_SECOND_ID, bytes([253])),
     (hls.ADDR_RESPONSE_LEVEL, b"\x00"),          # answer READ/PING only (like XL330 level 1)
     (hls.ADDR_MIN_ANGLE, hls.u16(0)),
     (hls.ADDR_MAX_ANGLE, hls.u16(4095)),
