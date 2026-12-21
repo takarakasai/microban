@@ -32,7 +32,7 @@ BROADCAST_ID = 0xFE
 ADDR_MODEL = 3            # 2 bytes, read only
 ADDR_ID = 5               # 1 byte, EEPROM
 ADDR_BAUD = 6             # 1 byte, EEPROM, 0 = 1 Mbps
-ADDR_RETURN_DELAY = 7     # 1 byte, EEPROM
+ADDR_SECOND_ID = 7        # 1 byte, EEPROM, factory 253. NOT a return delay (HLS has none)
 ADDR_RESPONSE_LEVEL = 8   # 1 byte, EEPROM, 0 = answer READ/PING only, 1 = answer everything
 ADDR_MIN_ANGLE = 9        # 2 bytes
 ADDR_MAX_ANGLE = 11       # 2 bytes
