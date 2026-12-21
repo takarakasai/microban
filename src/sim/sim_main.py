@@ -21,6 +21,7 @@ from sim.mujoco_controller import MuJoCoController
 from moves.rotate_head import RotateHeadMove
 from moves.squat import SquatMove
 from moves.walk import WalkMove
+from moves.mpc_walk import MpcWalkMove
 
 
 def main() -> None:
@@ -35,7 +36,7 @@ def main() -> None:
     parser.add_argument("--no-gamepad", action="store_true", help="Ignore a connected gamepad (keyboard only)")
     args = parser.parse_args()
 
-    input_source = MuJoCoInputSource(move_keys={"h": "head", "s": "squat", "v": "walk"})
+    input_source = MuJoCoInputSource(move_keys={"h": "head", "s": "squat", "v": "walk", "m": "mpc_walk"})
     if not args.no_gamepad and os.environ.get("MICROBAN_INPUT", "auto").lower() != "keyboard":
         # Linux only (/dev/input/js*); elsewhere this finds nothing and the keyboard is used.
         from input.gamepad_input import find_gamepad_path
@@ -64,6 +65,8 @@ def main() -> None:
             "head": RotateHeadMove(),
             "squat": SquatMove(),
             "walk": WalkMove(controller=controller),
+            # QP walking (CoM MPC + IK on daqp_rs); needs misa_qp, docs/mpc_walk.md
+            "mpc_walk": MpcWalkMove(),
         },
     )
     scheduler.run()
