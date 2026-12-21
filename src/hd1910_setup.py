@@ -3,6 +3,8 @@
 
 Connect ONE new servo at a time (factory ID is 1, factory baud 1 Mbps), then:
 
+    python src/hd1910_setup.py init                       # all of the below for every servo, one at a time
+    python src/hd1910_setup.py init 11                    # set-id + configure + center for one servo
     python src/hd1910_setup.py scan                       # list servos on the bus
     python src/hd1910_setup.py set-id 1 11                # change ID 1 -> 11 (left hip yaw)
     python src/hd1910_setup.py configure 11               # Microban register values
@@ -18,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import math
+from types import SimpleNamespace
 import time
 
 from constants import ID_TO_MOTOR, MOTOR_TO_ID, HD1910_PD_DEFAULT
@@ -128,6 +131,55 @@ def cmd_watch(bus: hls.FeetechBus, args) -> None:
         print()
 
 
+# Rear (idle-side) horn: keep it on the U-bracket servos and elbows, remove it elsewhere
+# (cad/hd1910/README.md).
+REAR_HORN_OFF = {11, 21, 12, 22, 16, 26, 31, 41, 51}
+
+
+def find_single_servo(bus: hls.FeetechBus) -> int | None:
+    """ID of the only servo on the bus, or None. Pings every ID (about 3 s)."""
+    found = [i for i in range(0, 254) if bus.ping(i)]
+    if len(found) > 1:
+        raise SystemExit(f"Several servos answer ({found}): connect ONE servo only.")
+    return found[0] if found else None
+
+
+def init_one(bus: hls.FeetechBus, new_id: int) -> bool:
+    old = find_single_servo(bus)
+    if old is None:
+        print("  No servo answers. Check power, the cable and that only one servo is connected.")
+        return False
+    if old != new_id:
+        cmd_set_id(bus, SimpleNamespace(old=old, new=new_id))
+    else:
+        print(f"ID {new_id} ({name_of(new_id)}): already set")
+    cmd_configure(bus, SimpleNamespace(ids=[str(new_id)]))
+    kp, kd = bus.read(new_id, hls.ADDR_KP, 2)
+    print(f"  Kp/Kd {kp}/{kd}")
+    cmd_center(bus, SimpleNamespace(ids=[str(new_id)]))
+    horn = "REMOVE the rear horn" if new_id in REAR_HORN_OFF else "keep the rear horn"
+    print(f"  -> write {new_id} on the servo, {horn}.")
+    return True
+
+
+def cmd_init(bus: hls.FeetechBus, args) -> None:
+    if args.ids:
+        for servo_id in args.ids:
+            init_one(bus, int(servo_id))
+        return
+    ids = list(MOTOR_TO_ID.values())
+    for n, servo_id in enumerate(ids, 1):
+        while True:
+            answer = input(
+                f"\n[{n}/{len(ids)}] Connect ONLY the servo for {name_of(servo_id)} (ID {servo_id}), "
+                "then Enter (s = skip, q = quit): "
+            ).strip().lower()
+            if answer == "q":
+                return
+            if answer == "s" or init_one(bus, servo_id):
+                break
+
+
 def cmd_dump(bus: hls.FeetechBus, args) -> None:
     data = bus.read(args.id, 0, 71)
     for start in range(0, 71, 10):
@@ -140,6 +192,8 @@ def main() -> None:
     parser.add_argument("--port", default="/dev/ttyAMA0")
     parser.add_argument("--baud", type=int, default=1_000_000)
     sub = parser.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("init", help="set-id + configure + center, one servo at a time")
+    p.add_argument("ids", nargs="*", help="target IDs; none = walk through all 19 with prompts")
     p = sub.add_parser("scan"); p.add_argument("--all", action="store_true", help="ping IDs 0-253")
     p = sub.add_parser("set-id"); p.add_argument("old", type=int); p.add_argument("new", type=int)
     p = sub.add_parser("configure"); p.add_argument("ids", nargs="+", help="IDs, or 'all'")
@@ -150,7 +204,7 @@ def main() -> None:
 
     bus = hls.FeetechBus.open(args.port, args.baud, timeout=0.01)
     {
-        "scan": cmd_scan, "set-id": cmd_set_id, "configure": cmd_configure,
+        "init": cmd_init, "scan": cmd_scan, "set-id": cmd_set_id, "configure": cmd_configure,
         "center": cmd_center, "watch": cmd_watch, "dump": cmd_dump,
     }[args.cmd](bus, args)
 
