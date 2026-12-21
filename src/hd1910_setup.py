@@ -10,6 +10,7 @@ Connect ONE new servo at a time (factory ID is 1, factory baud 1 Mbps), then:
     python src/hd1910_setup.py configure 11               # Microban register values
     python src/hd1910_setup.py center 11                  # move to neutral (raw 2048) before fitting the horn
     python src/hd1910_setup.py watch 11                   # torque off, print the angle while you turn it
+    python src/hd1910_setup.py torque-off                 # torque off on every servo (after init/center)
     python src/hd1910_setup.py dump 11                    # print registers 0..70
 
 Use --port /dev/ttyUSB0 for a USB adapter (FE-URT-1 / FE-URT-2); the default is the
@@ -53,10 +54,15 @@ def cmd_scan(bus: hls.FeetechBus, args) -> None:
     found = []
     for servo_id in ids:
         if bus.ping(servo_id):
-            model = int.from_bytes(bus.read(servo_id, hls.ADDR_MODEL, 2), "little")
-            fw = bus.read(servo_id, 0, 2)
             found.append(servo_id)
-            print(f"  ID {servo_id:3d}  model 0x{model:04X}  firmware {fw[0]}.{fw[1]}  {name_of(servo_id)}")
+            try:
+                model = int.from_bytes(bus.read(servo_id, hls.ADDR_MODEL, 2), "little")
+                fw = bus.read(servo_id, 0, 2)
+                volt = bus.read(servo_id, hls.ADDR_PRESENT_VOLTAGE, 1)[0]
+                print(f"  ID {servo_id:3d}  model 0x{model:04X}  firmware {fw[0]}.{fw[1]}  "
+                      f"{volt / 10:.1f} V  {name_of(servo_id)}")
+            except hls.FeetechError as err:
+                print(f"  ID {servo_id:3d}  answered ping, then: {err}  {name_of(servo_id)}")
     missing = [i for i in MOTOR_TO_ID.values() if i not in found]
     print(f"{len(found)} servo(s) found." + (f" Missing Microban IDs: {missing}" if missing else ""))
 
@@ -180,6 +186,11 @@ def cmd_init(bus: hls.FeetechBus, args) -> None:
                 break
 
 
+def cmd_torque_off(bus: hls.FeetechBus, args) -> None:
+    bus.write(hls.BROADCAST_ID, hls.ADDR_TORQUE_ENABLE, b"\x00")
+    print("Torque off on every servo (broadcast).")
+
+
 def cmd_dump(bus: hls.FeetechBus, args) -> None:
     data = bus.read(args.id, 0, 71)
     for start in range(0, 71, 10):
@@ -199,6 +210,7 @@ def main() -> None:
     p = sub.add_parser("configure"); p.add_argument("ids", nargs="+", help="IDs, or 'all'")
     p = sub.add_parser("center"); p.add_argument("ids", nargs="+")
     p = sub.add_parser("watch"); p.add_argument("ids", nargs="+")
+    sub.add_parser("torque-off", help="turn torque off on every servo (broadcast)")
     p = sub.add_parser("dump"); p.add_argument("id", type=int)
     args = parser.parse_args()
 
@@ -206,6 +218,7 @@ def main() -> None:
     {
         "init": cmd_init, "scan": cmd_scan, "set-id": cmd_set_id, "configure": cmd_configure,
         "center": cmd_center, "watch": cmd_watch, "dump": cmd_dump,
+        "torque-off": cmd_torque_off,
     }[args.cmd](bus, args)
 
 
