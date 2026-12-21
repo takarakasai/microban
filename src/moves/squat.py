@@ -2,6 +2,8 @@
 # Copyright 2026 Marc Duclusaud
 
 import math
+import os
+import time
 import placo
 
 import numpy as np
@@ -9,6 +11,7 @@ import numpy as np
 from observer import Observation
 from moves.move import MotorCommand, Move, MoveState
 from constants import NEUTRAL_POSE
+from ik_qp import make_ik_solver
 
 _LOWER_JOINTS = [
     "left_hip_yaw", "left_hip_roll", "left_hip_pitch",
@@ -35,6 +38,7 @@ class SquatMove(Move):
         frequency: float = 0.3,
         amplitude: float = 0.02,
         lerp_duration: float = 1.0,
+        ik_backend: str | None = None,
     ) -> None:
         super().__init__()
         self._model_path = "src/model/urdf"
@@ -49,6 +53,14 @@ class SquatMove(Move):
         self._active_start_time_s: float = 0.0
 
         self._placo_ready = False
+        # "placo" or "daqp"; None reads MICROBAN_IK_BACKEND (default "placo")
+        self._ik_backend = ik_backend
+
+        # IK QP timing (MICROBAN_IK_LOG=path: per-tick step() durations, written on stop)
+        self._ik_log_path = os.environ.get("MICROBAN_IK_LOG")
+        self._ik_times_ns: list[int] = []
+        self._ik_qp_ns: list[int] = []
+        self._ik_iters: list[int] = []
 
         # Logging
         self._initialiation_delay_s = 5.0
@@ -92,22 +104,41 @@ class SquatMove(Move):
         trunk_task = self._solver.add_orientation_task("trunk", np.eye(3))
         trunk_task.configure("trunk_orient", "soft", 1.0)
 
-        joints_task = self._solver.add_joints_task()
-        joints_task.set_joints({name: NEUTRAL_POSE[name] for name in _UPPER_JOINTS})
-        joints_task.configure("upper_body", "soft", 1.0)
+        upper_task = self._solver.add_joints_task()
+        upper_task.set_joints({name: NEUTRAL_POSE[name] for name in _UPPER_JOINTS})
+        upper_task.configure("upper_body", "soft", 1.0)
 
-        joints_task = self._solver.add_joints_task()
-        joints_task.set_joints({name: NEUTRAL_POSE[name] for name in _LOWER_JOINTS})
-        joints_task.configure("lower_body", "soft", 1e-3)
+        lower_task = self._solver.add_joints_task()
+        lower_task.set_joints({name: NEUTRAL_POSE[name] for name in _LOWER_JOINTS})
+        lower_task.configure("lower_body", "soft", 1e-3)
 
-        self._solver.add_regularization_task(1e-6)
+        regularization_task = self._solver.add_regularization_task(1e-6)
+
+        # Optional QP backend other than placo's own (MICROBAN_IK_BACKEND=daqp): it is
+        # given the same tasks, with the weights passed to configure() above.
+        self._ik = make_ik_solver(self._robot, self._solver, self._ik_backend)
+        if self._ik is not None:
+            for foot in (self._left_foot_task, self._right_foot_task):
+                self._ik.add_hard(foot.position())
+                self._ik.add_hard(foot.orientation())
+            self._ik.add_soft(self._com_task, 100.0)
+            self._ik.add_soft(trunk_task, 1.0)
+            self._ik.add_soft(upper_task, 1.0)
+            self._ik.add_soft(lower_task, 1e-3)
+            self._ik.add_soft(regularization_task, 1.0)
 
         for _ in range(50):
-            self._solver.solve(True)
+            self._solve_ik()
             self._robot.update_kinematics()
 
         self._start_target_angles = [self._robot.get_joint(name) for name in _LOWER_JOINTS + _UPPER_JOINTS]
         self._placo_ready = True
+
+    def _solve_ik(self) -> None:
+        if self._ik is None:
+            self._solver.solve(True)
+        else:
+            self._ik.solve(True)
 
     def on_start(self, obs: Observation, command: MotorCommand) -> None:
         self._initialize()
@@ -153,8 +184,14 @@ class SquatMove(Move):
         p_com[2] -= self.amplitude * (1.0 - math.cos(2.0 * math.pi * self.frequency * t))
         self._com_task.target_world = p_com
 
-        self._solver.solve(True)
+        t0 = time.perf_counter_ns()
+        self._solve_ik()
         self._robot.update_kinematics()
+        if self._ik_log_path:
+            self._ik_times_ns.append(time.perf_counter_ns() - t0)
+            if self._ik is not None:
+                self._ik_qp_ns.append(self._ik.qp_ns)
+                self._ik_iters.append(self._ik.iterations)
 
         for name in _LOWER_JOINTS + _UPPER_JOINTS:
             command.target_angles[name] = self._robot.get_joint(name)
@@ -162,7 +199,22 @@ class SquatMove(Move):
         if LOGGING:
             self.save_state(obs)
 
+    def _write_ik_log(self) -> None:
+        if not self._ik_log_path or not self._ik_times_ns:
+            return
+        import json
+        with open(self._ik_log_path, "w") as f:
+            json.dump({
+                "backend": "placo" if self._ik is None else "daqp",
+                "step_ns": self._ik_times_ns,
+                "qp_ns": self._ik_qp_ns,
+                "iterations": self._ik_iters,
+                "fallbacks": 0 if self._ik is None else self._ik.fallbacks,
+            }, f)
+        self._ik_times_ns, self._ik_qp_ns, self._ik_iters = [], [], []
+
     def on_stop(self, obs: Observation, command: MotorCommand) -> None:
+        self._write_ik_log()
         if LOGGING:
             import json
             with open("squat_log.json", "w") as f:
