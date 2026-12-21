@@ -55,6 +55,8 @@ class MuJoCoController:
         delay_gyro_ticks: int = 0,
         delay_quat_ticks: int = 0,
         trunk_com_offset: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        # No viewer window (scripted runs and benchmarks)
+        headless: bool = False,
     ) -> None:
         self._stop_flag_path = Path(stop_flag_path)
         self._reset_source = reset_source
@@ -140,7 +142,7 @@ class MuJoCoController:
         self._bam.reset(self._data.qpos)
         self._reset_actuator_state()
 
-        self._viewer = mujoco.viewer.launch_passive(
+        self._viewer = None if headless else mujoco.viewer.launch_passive(
             self._model, self._data, key_callback=key_callback
         )
 
@@ -149,8 +151,8 @@ class MuJoCoController:
         self._sensor_gyro = mujoco.mj_name2id(self._model, mujoco.mjtObj.mjOBJ_SENSOR, "angular-velocity")
 
     @property
-    def viewer_opt(self) -> mujoco.MjvOption:
-        return self._viewer.opt
+    def viewer_opt(self) -> mujoco.MjvOption | None:
+        return None if self._viewer is None else self._viewer.opt
 
     def _reset_actuator_state(self) -> None:
         # The Feetech (STS3215-law) actuator keeps a rate-limited target; this bam version
@@ -182,7 +184,7 @@ class MuJoCoController:
         pass
 
     def sync_write_goal_position(self, ids: list[int], positions: list[float]) -> None:
-        if not self._viewer.is_running():
+        if self._viewer is not None and not self._viewer.is_running():
             self._stop_flag_path.write_text("stop\n", encoding="ascii")
             return
 
@@ -206,7 +208,8 @@ class MuJoCoController:
                 print(f"Torque sum: {total:.3f} Nm")
                 self._last_torque_print = now
 
-        self._viewer.sync()
+        if self._viewer is not None:
+            self._viewer.sync()
 
     def sync_read_present_position(self, ids: list[int]) -> list[float]:
         return [
@@ -296,4 +299,5 @@ class MuJoCoController:
         for mid in MOTOR_TO_ID.values():
             neutral = self._data.qpos[self._name_to_qpos_idx[ID_TO_MOTOR[mid]]]
             self._delay_act[mid].fill(neutral)
-        self._viewer.sync()
+        if self._viewer is not None:
+            self._viewer.sync()
