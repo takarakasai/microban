@@ -32,7 +32,7 @@ import numpy as np
 from mpc.run_controller import RunController
 from mpc.wbc import Wbc
 
-KT, R_MOTOR, V_SUPPLY, I_MAX = 0.6238, 4.91, 7.5, 3.25
+KT, R_MOTOR, I_MAX = 0.6238, 4.91, 3.25
 
 
 def _param(text):
@@ -109,26 +109,32 @@ def run(args) -> dict:
     fell = False
     t_mpc = 0.0
     total = int(args.seconds / sim_dt)
+    dm = mujoco.MjData(m)          # what the controller sees
+    imu_steps = round(args.imu_delay / sim_dt)
     for i in range(total):
         t = i * sim_dt
+        # Base orientation and angular velocity as the IMU gives them (delayed); the rest
+        # (joints, and the base position/velocity, which an estimator would give) as is
+        hist.append((d.qpos[3:7].copy(), d.qvel[3:6].copy()))
+        del hist[:-(imu_steps + 1)]
+        need = i % steps_per_mpc == 0 or i % steps_per_wbc == 0
+        if need:
+            dm.qpos[:] = d.qpos
+            dm.qvel[:] = d.qvel
+            dm.qpos[3:7], dm.qvel[3:6] = hist[0]
+            mujoco.mj_forward(m, dm)
         if i % steps_per_mpc == 0:
             # Measured SRB state (plan frame)
             jc = np.zeros((3, nv))
-            mujoco.mj_jacSubtreeCom(m, d, jc, trunk)
-            c = d.subtree_com[trunk] - origin
-            v = jc @ d.qvel
-            rmat = d.xmat[trunk].reshape(3, 3)
+            mujoco.mj_jacSubtreeCom(m, dm, jc, trunk)
+            c = dm.subtree_com[trunk] - origin
+            v = jc @ dm.qvel
+            rmat = dm.xmat[trunk].reshape(3, 3)
             roll, pitch = _rp(rmat)
             jp, jr = np.zeros((3, nv)), np.zeros((3, nv))
-            mujoco.mj_jacBody(m, d, jp, jr, trunk)
-            w = jr @ d.qvel
+            mujoco.mj_jacBody(m, dm, jp, jr, trunk)
+            w = jr @ dm.qvel
             x = np.concatenate([c, v, [roll, pitch], w[:2]])
-            hist.append(x)
-            if args.imu_delay:
-                # Delayed orientation and rate (position/velocity from kinematics: not delayed)
-                k = min(len(hist) - 1, round(args.imu_delay / rc.dt))
-                x = x.copy()
-                x[6:10] = hist[-1 - k][6:10]
             if not args.mpc_rotation_feedback:
                 # Body rotation is regulated by the WBC; the MPC keeps its own rotation plan
                 x[6:10] = rc.x[6:10]
@@ -140,7 +146,7 @@ def run(args) -> dict:
             t_mpc = t
         if i % steps_per_wbc == 0:
             t0 = time.perf_counter_ns()
-            tau_new = _wbc_step(m, d, rc, wbc, trunk, origin, mass, S, q_nominal, qadr, post_w, t, t_mpc, x_at_mpc, args)
+            tau_new = _wbc_step(m, dm, rc, wbc, trunk, origin, mass, S, q_nominal, qadr, post_w, t, t_mpc, x_at_mpc, args)
             wbc_ns.append(time.perf_counter_ns() - t0)
             if tau_new is None:
                 fails += 1
@@ -149,8 +155,8 @@ def run(args) -> dict:
         tau_queue.append(tau.copy())
         applied = tau_queue.pop(0)
         om = d.qvel[ad]
-        lo = np.maximum(KT * (-V_SUPPLY - KT * om) / R_MOTOR, -KT * I_MAX)
-        hi = np.minimum(KT * (V_SUPPLY - KT * om) / R_MOTOR, KT * I_MAX)
+        lo = np.maximum(KT * (-args.supply - KT * om) / R_MOTOR, -KT * I_MAX)
+        hi = np.minimum(KT * (args.supply - KT * om) / R_MOTOR, KT * I_MAX)
         d.qfrc_applied[:] = 0.0
         d.qfrc_applied[ad] = np.clip(applied, lo, hi)
         if args.push is not None and args.push[0] <= t < args.push[0] + 0.1:
@@ -256,8 +262,8 @@ def _wbc_step(m, d, rc, wbc, trunk, origin, mass, S, q_nominal, qadr, post_w, t,
     for i, _ in enumerate(contacts):
         lam_ref[6 * i:6 * i + 6] = share * np.array([u[0], u[1], u[2], u[3], u[4], 0.0])
     om = d.qvel[ad]
-    lo = np.maximum(KT * (-V_SUPPLY - KT * om) / R_MOTOR, -KT * I_MAX)
-    hi = np.minimum(KT * (V_SUPPLY - KT * om) / R_MOTOR, KT * I_MAX)
+    lo = np.maximum(KT * (-args.supply - KT * om) / R_MOTOR, -KT * I_MAX)
+    hi = np.minimum(KT * (args.supply - KT * om) / R_MOTOR, KT * I_MAX)
     return wbc.solve(d, contacts, tasks, lam_ref, (lo, hi))
 
 
@@ -269,6 +275,7 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--stop", type=float, default=None)
     p.add_argument("--rate", type=float, default=500.0, help="WBC / torque update rate [Hz]")
     p.add_argument("--cmd-delay", type=float, default=0.006, help="torque command delay [s]")
+    p.add_argument("--supply", type=float, default=7.5, help="servo supply voltage [V] (microban: 7.5)")
     p.add_argument("--imu-delay", type=float, default=0.0, help="orientation/rate delay [s]")
     p.add_argument("--touch", type=float, default=0.004, help="a planned contact foot counts as down below this height [m]")
     p.add_argument("--mpc-rotation-feedback", action="store_true", help="measured roll/pitch into the MPC state")
