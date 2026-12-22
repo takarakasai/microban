@@ -43,7 +43,10 @@ def stats_us(ns):
 
 def _param(text):
     name, value = text.split("=", 1)
-    return name.strip(), ast.literal_eval(value.strip())
+    try:
+        return name.strip(), ast.literal_eval(value.strip())
+    except (ValueError, SyntaxError):
+        return name.strip(), value.strip()   # a bare word is a string
 
 
 def run(args) -> dict:
@@ -105,7 +108,7 @@ def run(args) -> dict:
             if args.stop is not None and abs(t - args.stop) < 0.5 * rc.dt:
                 rc.stop()
             imu = imu_tilt(sim.read_quat(0.02), sim.read_gyro())
-            rc.set_imu(imu[0], imu[1])
+            rc.set_imu(*imu)
             target = rc.tick(args.vx if args.stop is None or t < args.stop else 0.0)
             mpc_ns.append(rc.mpc_ns)
             ik_ns.append(rc.ik_ns)
