@@ -12,7 +12,7 @@ class HopSchedule:
     F (1 - cos(2 pi t / Ts)) that takes off and lands at the stance height."""
 
     def __init__(self, mass: float, height: float, stance_time: float = 0.16, flight_time: float = 0.06,
-                 start_time: float = 0.6, dt: float = 0.002) -> None:
+                 start_time: float = 0.6) -> None:
         self.m = mass
         self.h = height
         self.Ts = stance_time
@@ -20,21 +20,21 @@ class HopSchedule:
         self.t0 = start_time
         self.period = stance_time + flight_time
         self.vz0 = G * flight_time / 2.0
-        # Stance profile by integration (fine steps)
-        F = mass * G * self.period / stance_time
-        n = int(round(stance_time / dt))
-        z, vz = 0.0, -self.vz0
-        self._st = []
-        for i in range(n + 1):
-            t = i * dt
-            fz = F * (1.0 - np.cos(2.0 * np.pi * t / stance_time))
-            self._st.append((t, z, vz, fz))
-            a = fz / mass - G
-            z += vz * dt + a * dt * dt / 2
-            vz += a * dt
-        self._st = np.array(self._st)
+        # Stance force F (1 - cos(2 pi t / Ts)): its impulse F Ts = m g period carries the
+        # weight over the period and turns the landing speed -vz0 into the take-off +vz0
+        self.F = mass * G * self.period / stance_time
+        self._st = np.array([(t, *self._stance(t)) for t in np.linspace(0.0, stance_time, 201)])
         self.dip = float(-self._st[:, 1].min())
         self.stopping_at = None
+
+    def _stance(self, tau: float):
+        """(z - h, vz, fz) at tau into the stance (closed form)."""
+        w = 2.0 * np.pi / self.Ts
+        a = self.F / self.m
+        fz = self.F * (1.0 - np.cos(w * tau))
+        vz = -self.vz0 + a * (tau - np.sin(w * tau) / w) - G * tau
+        z = -self.vz0 * tau + a * (tau * tau / 2.0 + (np.cos(w * tau) - 1.0) / (w * w)) - G * tau * tau / 2.0
+        return z, vz, fz
 
     def phase(self, t: float):
         """(in_contact, time since the phase started, cycle index); standing before t0."""
@@ -62,9 +62,7 @@ class HopSchedule:
         if tau is None:
             return True, self.h, 0.0, self.m * G
         if contact:
-            z = np.interp(tau, self._st[:, 0], self._st[:, 1])
-            vz = np.interp(tau, self._st[:, 0], self._st[:, 2])
-            fz = np.interp(tau, self._st[:, 0], self._st[:, 3])
+            z, vz, fz = self._stance(tau)
             return True, self.h + z, vz, fz
         z = self.vz0 * tau - G * tau * tau / 2
         return False, self.h + z, self.vz0 - G * tau, 0.0

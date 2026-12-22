@@ -40,7 +40,7 @@ class RunMpc:
         self.X = None
         self.V = None
 
-    def solve(self, x0, v0, w2, stance_of, footsteps_fixed, n_free, f_nom, v_ref, sep_bounds=None, sides=None):
+    def solve(self, x0, v0, w2, stance_of, footsteps_fixed, n_free, f_nom, v_ref, sep_bounds=None, sides=None, halves=None):
         """
         x0, v0: CoM (x, y) position and velocity.
         w2 (N,): omega^2 of each step (0 in flight).
@@ -49,7 +49,9 @@ class RunMpc:
         footsteps_fixed: list of (x, y). f_nom (n_free, 2): nominal free footsteps.
         v_ref (N, 2): reference CoM velocity at samples 1..N.
         sep_bounds: (lat_min, lat_max) for |y_j - y_{j-1}| between consecutive footsteps, with
-            sides[j] = +1 (left) / -1 (right) for all footsteps (fixed then free).
+            sides[j] = +1 (left) / -1 (right) for all footsteps (fixed then free); a side of 0
+            (both feet) has no spacing row.
+        halves: per footstep half sizes (x, y) of the ZMP box (default foot_half).
         Returns (first-step ZMP (x, y), free footsteps (n_free, 2)).
         """
         N, dt = self.N, self.dt
@@ -90,8 +92,6 @@ class RunMpc:
             # Velocity tracking
             H[sp, sp] += self.w_vel * Gv.T @ Gv
             f[sp] += self.w_vel * Gv.T @ (free[:, 1] - v_ref[:, ax])
-            if self.w_pos:
-                pass
             # ZMP near its footstep (stance) / small (flight)
             for k in range(N):
                 j = stance_of[k]
@@ -108,18 +108,19 @@ class RunMpc:
                     H[jf, ik] -= self.w_zmp
                     H[jf, jf] += self.w_zmp
                 # Box: -half <= p_k - F_j <= half
+                hj = self.half[ax] if halves is None else halves[j][ax]
                 row = np.zeros(nv)
                 row[ik] = 1.0
                 if j < nf:
                     c = footsteps_fixed[j][ax]
                     rows_a.append(row)
-                    rows_bu.append(c + self.half[ax])
-                    rows_bl.append(c - self.half[ax])
+                    rows_bu.append(c + hj)
+                    rows_bl.append(c - hj)
                 else:
                     row[2 * N + ax * M + (j - nf)] = -1.0
                     rows_a.append(row)
-                    rows_bu.append(self.half[ax])
-                    rows_bl.append(-self.half[ax])
+                    rows_bu.append(hj)
+                    rows_bl.append(-hj)
             for jj in range(M):
                 jf = 2 * N + ax * M + jj
                 H[jf, jf] += self.w_foot
@@ -130,6 +131,8 @@ class RunMpc:
                 j = nf + jj
                 row = np.zeros(nv)
                 s = sides[j]
+                if s == 0 or sides[j - 1] == 0:
+                    continue
                 row[2 * N + M + jj] = s
                 if j - 1 >= nf:
                     row[2 * N + M + jj - 1] = -s
