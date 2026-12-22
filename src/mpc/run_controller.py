@@ -78,6 +78,9 @@ class RunController:
         force_ff: bool = True,
         rot_fb: tuple[float, float] = (0.0, 0.0),
         imu_delay_ticks: tuple[int, int] = (4, 3),
+        footsteps: str = "mpc",
+        raibert_gain: tuple[float, float] = (0.05, 0.05),
+        raibert_pos_gain: float = 0.0,
     ) -> None:
         if gait not in ("hop", "run"):
             raise ValueError(gait)
@@ -113,6 +116,9 @@ class RunController:
         self.srb = SrbMpc(self.m, dt=dt, horizon=self.vmpc.N) if model == "srb" else None
         self.u = np.zeros(5)
         self.rot_fb = np.asarray(rot_fb, float)
+        self.footsteps = footsteps
+        self.raibert_gain = np.asarray(raibert_gain, float)
+        self.raibert_pos_gain = raibert_pos_gain
         self.imu_delay = imu_delay_ticks
         self._x_hist = []          # past SRB states (for the delayed IMU)
         self._gyro = None
@@ -121,6 +127,7 @@ class RunController:
         self.p = np.array([c[0], c[1], com_height])
         self.v = np.zeros(3)
         self.x = np.zeros(NX)
+        self.x_travel = 0.0
         self.x[:3] = self.p
         self.init_feet = {"left": np.array([0.0, foot_sep / 2]), "right": np.array([0.0, -foot_sep / 2])}
         self.steps = [np.array([0.0, 0.0])]   # footstep 0: standing, both feet
@@ -210,7 +217,14 @@ class RunController:
         return self.sched.stopping_at is not None and self.t >= self.sched.stopping_at
 
     # --- tick ----------------------------------------------------------------------------
-    def tick(self, vx: float = 0.0) -> dict[str, float]:
+    def tick(self, vx: float = 0.0, x_meas=None, ik: bool = True) -> dict[str, float] | None:
+        """One control tick. x_meas (srb model only): measured state (p, v, roll/pitch,
+        roll/pitch rate) that replaces the plan's own state. ik=False stops after the
+        plan (for torque control: see plan_com / plan_theta / plan_u / plan_contact)."""
+        if x_meas is not None:
+            self.x = np.asarray(x_meas, float).copy()
+            self.p = self.x[:3].copy()
+            self.v = self.x[3:6].copy()
         t0 = time.perf_counter_ns()
         dt, N = self.dt, self.vmpc.N
         t = self.t
@@ -262,8 +276,17 @@ class RunController:
             w2 = np.where(so >= 0, np.maximum(self.vmpc.F[:, 2], 0.0) / (self.m * np.maximum(z_plan, 0.05)), 0.0)
         else:
             w2 = np.where(so >= 0, f_ref[:, 2] / (self.m * np.maximum(p_ref[:, 2], 0.05)), 0.0)
-        zmp, free = self.hmpc.solve(self.p[:2], self.v[:2], w2, so, [self.steps[j] for j in range(nfix)],
-                                    nfree, f_nom, vr, sep_bounds=self.lateral_bounds, sides=sides, halves=halves)
+        if self.footsteps == "raibert" and self.model == "srb":
+            zmp, free = None, self._raibert(nfix, nfree, vxr)
+        elif self.footsteps == "hybrid" and self.model == "srb":
+            # Lateral from the footstep MPC, sagittal from the Raibert rule
+            zmp, free = self.hmpc.solve(self.p[:2], self.v[:2], w2, so, [self.steps[j] for j in range(nfix)],
+                                        nfree, f_nom, vr, sep_bounds=self.lateral_bounds, sides=sides, halves=halves)
+            rb = self._raibert(nfix, nfree, vxr)
+            free = [np.array([r[0], f[1]]) for r, f in zip(rb, free)]
+        else:
+            zmp, free = self.hmpc.solve(self.p[:2], self.v[:2], w2, so, [self.steps[j] for j in range(nfix)],
+                                        nfree, f_nom, vr, sep_bounds=self.lateral_bounds, sides=sides, halves=halves)
         for jj in range(nfree):
             self.steps[nfix + jj] = free[jj].copy()
         if self.model == "point":
@@ -281,9 +304,14 @@ class RunController:
             plan_theta = [self.srb.X[k, 6:8] for k in range(N)]
             plan_u = [self.srb.U[min(k + 1, N - 1)] for k in range(N)]
         self.mpc_ns = time.perf_counter_ns() - tm
+        self.plan_com, self.plan_theta, self.plan_u = plan_com, plan_theta, plan_u
+        self.plan_stance = list(stance_of)
         self.force = fz_now
         self.t += dt
 
+        if not ik:
+            self.tick_ns = time.perf_counter_ns() - t0
+            return None
         # IK: the plan lead ticks ahead (servo lag)
         k = min(self.lead, N)
         target = plan_com[k - 1].copy() if k > 0 else self.p.copy()
@@ -342,7 +370,8 @@ class RunController:
             cps.append(c)
             halves.append(h)
         x_ref = np.zeros((N, NX))
-        x_ref[:, 0] = self.x[0] + vxr * dt * np.arange(1, N + 1)
+        # Horizontal reference: the commanded travel (not the measured position)
+        x_ref[:, 0] = self.x_travel + vxr * dt * np.arange(1, N + 1)
         x_ref[:, 1] = [c[1] * 0.0 for c in cps]
         x_ref[:, 2] = p_ref[:, 2]
         x_ref[:, 3] = vxr
@@ -360,7 +389,33 @@ class RunController:
         self.p = self.x[:3].copy()
         self.v = self.x[3:6].copy()
         self.u = u
+        self.x_travel += vxr * dt
         return u[:3]
+
+    def _raibert(self, nfix: int, nfree: int, vxr: float) -> list:
+        """Footholds of the coming stances from the (measured) CoM state: under the CoM
+        predicted at touchdown, half a stance of the commanded speed ahead, plus a gain
+        on the speed error (Raibert)."""
+        out = []
+        sched = self.sched
+        for jj in range(nfree):
+            j = nfix + jj
+            t_land = sched.t0 + j * sched.period
+            dt_land = max(t_land - self.t, 0.0)
+            pc = self.p[:2] + self.v[:2] * dt_land
+            err = self.v[:2] - np.array([vxr, 0.0])
+            fx = pc[0] + vxr * sched.Ts / 2 + self.raibert_gain[0] * err[0] \
+                + self.raibert_pos_gain * (self.p[0] - self.x_travel)
+            s = self.side(j)
+            fy = pc[1] + 0.5 * self.run_lateral * s + self.raibert_gain[1] * err[1] if s else pc[1]
+            if s:
+                # keep the feet apart, never crossing
+                other = self.steps[j - 1][1] if j - 1 < len(self.steps) else 0.0
+                lo, hi = self.lateral_bounds
+                gap = (fy - other) * s
+                fy = other + s * float(np.clip(gap, lo, hi)) if self.side(j - 1) else fy
+            out.append(np.array([fx, fy]))
+        return out
 
     def _rotation_feedback(self) -> None:
         """Body roll/pitch (and rates) from the delayed IMU into the MPC state: the
