@@ -1,0 +1,197 @@
+{
+ "ankle_dbl_block": {
+  "instances": 2,
+  "removed_mm3": 639.2,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 2,
+   "hole": 8,
+   "XL330_without_horn": 2
+  }
+ },
+ "arm_bearing_support": {
+  "instances": 2,
+  "removed_mm3": 10.0,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "steel_shim": 2,
+   "pom_shim": 2
+  }
+ },
+ "chest": {
+  "instances": 1,
+  "removed_mm3": 1381.9,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330_without_horn": 4,
+   "hole": 4,
+   "battery": 1
+  }
+ },
+ "femur_left": {
+  "instances": 1,
+  "removed_mm3": 66.9,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 2,
+   "hole": 8
+  }
+ },
+ "femur_right": {
+  "instances": 1,
+  "removed_mm3": 66.9,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 2,
+   "hole": 8
+  }
+ },
+ "foot": {
+  "instances": 2,
+  "removed_mm3": 33.2,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330_without_horn": 2,
+   "hole": 8
+  }
+ },
+ "head": {
+  "instances": 1,
+  "removed_mm3": 16.6,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330_without_horn": 1,
+   "hole": 4
+  }
+ },
+ "hip": {
+  "instances": 2,
+  "removed_mm3": 54.0,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330_without_horn": 4,
+   "hole": 16,
+   "steel_shim": 2,
+   "pom_shim": 2
+  }
+ },
+ "hip_dbl_block_left": {
+  "instances": 1,
+  "removed_mm3": 639.2,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 1,
+   "hole": 4,
+   "XL330_without_horn": 1
+  }
+ },
+ "hip_dbl_block_right": {
+  "instances": 1,
+  "removed_mm3": 639.2,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 1,
+   "hole": 4,
+   "XL330_without_horn": 1
+  }
+ },
+ "humerus": {
+  "instances": 2,
+  "removed_mm3": 410.6,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 2,
+   "hole": 8,
+   "XL330_without_horn": 2
+  }
+ },
+ "pelvis": {
+  "instances": 1,
+  "removed_mm3": 1053.8,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330_without_horn": 2,
+   "hole": 4,
+   "steel_shim": 2,
+   "battery": 1,
+   "pom_shim": 2
+  }
+ },
+ "radius": {
+  "instances": 2,
+  "removed_mm3": 16.6,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330_without_horn": 2,
+   "hole": 8
+  }
+ },
+ "shoulder": {
+  "instances": 2,
+  "removed_mm3": 76.1,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 2,
+   "hole": 16,
+   "XL330_without_horn": 2,
+   "steel_shim": 2
+  }
+ },
+ "spacer": {
+  "instances": 4,
+  "removed_mm3": 26.0,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 4,
+   "XL330_without_horn": 4
+  }
+ },
+ "tibia_left": {
+  "instances": 1,
+  "removed_mm3": 238.8,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 2,
+   "hole": 6
+  }
+ },
+ "tibia_right": {
+  "instances": 1,
+  "removed_mm3": 238.8,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330": 2,
+   "hole": 6
+  }
+ },
+ "trunk_top": {
+  "instances": 1,
+  "removed_mm3": 421.6,
+  "solids": 1,
+  "valid": true,
+  "cuts": {
+   "XL330_without_horn": 1,
+   "battery": 1,
+   "charger": 1,
+   "switch hole": 1,
+   "switch panel 1.5 mm": 1
+  }
+ }
+}

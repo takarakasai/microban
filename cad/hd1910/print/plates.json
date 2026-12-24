@@ -12,7 +12,7 @@
     "tibia_right": 1,
     "femur_left": 1,
     "femur_right": 1,
-    "hd1910_spacer": 4
+    "spacer": 4
    },
    "footprint": [
     293,
@@ -24,8 +24,8 @@
    "file": "plate2_torso.3mf",
    "parts": {
     "pelvis": 1,
-    "hd1910_chest": 1,
-    "hd1910_trunk_top": 1
+    "chest": 1,
+    "trunk_top": 1
    },
    "footprint": [
     224,
@@ -36,11 +36,11 @@
   {
    "file": "plate3_arms_head.3mf",
    "parts": {
-    "hd1910_shoulder": 2,
-    "hd1910_head": 1,
+    "shoulder": 2,
+    "head": 1,
     "arm_bearing_support": 2,
     "humerus": 2,
-    "hd1910_radius": 2,
+    "radius": 2,
     "idle_horn": 4,
     "idle_cap": 4,
     "board_spacer": 4
@@ -134,13 +134,13 @@
     30.4
    ]
   },
-  "hd1910_spacer": {
+  "spacer": {
    "qty": 4,
    "down": "-y",
    "size": [
     19.6,
     3.6,
-    4.7
+    2.2
    ]
   },
   "pelvis": {
@@ -152,7 +152,7 @@
     34.5
    ]
   },
-  "hd1910_chest": {
+  "chest": {
    "qty": 1,
    "down": "+z",
    "size": [
@@ -161,7 +161,7 @@
     71.5
    ]
   },
-  "hd1910_trunk_top": {
+  "trunk_top": {
    "qty": 1,
    "down": "-z",
    "size": [
@@ -170,7 +170,7 @@
     25.2
    ]
   },
-  "hd1910_head": {
+  "head": {
    "qty": 1,
    "down": "-y",
    "size": [
@@ -179,7 +179,7 @@
     40.0
    ]
   },
-  "hd1910_shoulder": {
+  "shoulder": {
    "qty": 2,
    "down": "up[1, 0, 0]",
    "size": [
@@ -197,7 +197,7 @@
     27.8
    ]
   },
-  "hd1910_radius": {
+  "radius": {
    "qty": 2,
    "down": "up[-1, 0, 0]",
    "size": [
