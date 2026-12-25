@@ -1,0 +1,14 @@
+[package]
+name = "padview"
+version = "0.1.0"
+edition = "2021"
+description = "Live gamepad viewer for the terminal (evdev, works over SSH)"
+publish = false
+
+[dependencies]
+evdev = "0.13.2"
+ratatui = "0.30"
+
+[profile.release]
+strip = true
+lto = true
