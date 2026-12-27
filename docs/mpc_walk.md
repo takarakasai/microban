@@ -56,7 +56,9 @@ ZMP reference 20 mm inward of the foot centre (less sway), sag compensation 1/8 
 ## Open points before the robot
 
 - The IMU latency of the real robot sets how much feedback is possible; the sim assumes
-  60/80 ms. With a 40/20 ms IMU, straight walking at 0.15 m/s fell once in the tests.
+  60/80 ms, and the walk depends on it: with small random pushes the scripted walk
+  survives 24/24 runs at 60/80 ms and 23/24 at 20/40 ms (gyro/orientation), but only 1/24
+  without any IMU delay. Retune the feedback once the real latency is known.
 - Compute: one tick is ~1.2 ms on a PC (MPC 0.24 ms, IK 0.17 ms, the rest is Python /
   numpy). On the Raspberry Pi Zero 2W expect roughly 10x: to be measured.
 - `walk.onnx`-style low gains (KP_RL) are not used: the move keeps the default gain.

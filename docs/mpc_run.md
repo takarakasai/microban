@@ -46,32 +46,36 @@ fall. Airborne = no contact with the floor, sampled at 50 Hz. Planned travel at
 
 | Gait | Kp | Did not fall | Airborne (of 5.4 s) | Flight (median) | Foot clearance | Travel x | Max tilt |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Hop in place | 32 | 6/6 | 1.16 s | 40 ms | 12 mm | −0.03 m | 12° |
-| Hop in place | 64 | 6/6 | 1.94 s | 80 ms | 20 mm | −0.31 m | 21° |
-| Run in place | 32 | 6/6 | 0.70 s | 20 ms | 19 mm | +0.10 m | 25° |
-| Run in place | 64 | 6/6 | 1.06 s | 20 ms | 22 mm | −0.18 m | 19° |
-| Run 0.05 m/s | 32 | 6/6 | 0.81 s | 20 ms | 17 mm | +0.13 m | 18° |
-| Run 0.05 m/s | 64 | 6/6 | 1.22 s | 20 ms | 19 mm | −0.07 m | 14° |
-| Run 0.1 m/s | 32 | 6/6 | 1.04 s | 20 ms | 17 mm | +0.23 m | 18° |
-| Run 0.1 m/s | 64 | 6/6 | 1.80 s | 80 ms | 19 mm | −0.13 m | 14° |
-| Run 0.15 m/s | 32 | 3/6 (fall 3.3 s) | 1.26 s | 40 ms | 17 mm | +0.21 m | 18° |
-| Run 0.15 m/s | 64 | 4/6 | 1.66 s | 60 ms | 19 mm | +0.09 m | 16° |
+| Hop in place | 32 | 6/6 | 1.17 s | 40 ms | 11 mm | −0.10 m | 10° |
+| Hop in place | 64 | 4/6 | 2.03 s | 80 ms | 21 mm | −0.32 m | 21° |
+| Run in place | 32 | 6/6 | 0.73 s | 20 ms | 18 mm | +0.10 m | 20° |
+| Run in place | 64 | 6/6 | 1.44 s | 40 ms | 23 mm | −0.23 m | 19° |
+| Run 0.05 m/s | 32 | 6/6 | 0.80 s | 20 ms | 16 mm | +0.12 m | 15° |
+| Run 0.05 m/s | 64 | 6/6 | 1.29 s | 20 ms | 19 mm | −0.06 m | 14° |
+| Run 0.1 m/s | 32 | 6/6 | 1.10 s | 20 ms | 16 mm | +0.24 m | 15° |
+| Run 0.1 m/s | 64 | 5/6 | 1.78 s | 80 ms | 19 mm | −0.08 m | 14° |
+| Run 0.15 m/s | 32 | 3/6 (fall 4.9–5.3 s) | 1.26 s | 40 ms | 16 mm | +0.27 m | 16° |
+| Run 0.15 m/s | 64 | 6/6 | 1.73 s | 60 ms | 19 mm | +0.07 m | 14° |
+
+These two tables were measured after the servo friction fix of 2026-12-27 (each joint's
+load-dependent friction used another joint's friction force before); the other numbers
+on this page are from before it.
 
 Without the IMU feedback (`--no-feedback`):
 
 | Gait | Kp | Did not fall | Airborne | Travel x |
 | --- | --- | --- | --- | --- |
-| Run in place | 32 | 6/6 | 0.34 s | +0.03 m |
-| Run in place | 64 | 6/6 | 1.19 s | −0.41 m |
-| Run 0.1 m/s | 32 | 6/6 | 0.52 s | +0.12 m |
-| Run 0.1 m/s | 64 | 6/6 | 1.13 s | −0.16 m |
+| Run in place | 32 | 6/6 | 0.51 s | +0.03 m |
+| Run in place | 64 | 6/6 | 1.56 s | −0.36 m |
+| Run 0.1 m/s | 32 | 6/6 | 0.32 s | +0.09 m |
+| Run 0.1 m/s | 64 | 6/6 | 1.12 s | −0.15 m |
 
 - **Kp 32** runs forward up to about 0.1 m/s, at about half the commanded speed; the flights
   are short (one 20 ms tick, sometimes two). At 0.15 m/s half of the runs fall.
-- **Kp 64** flies about twice as long, but does not follow the speed command: it
-  drifts backward 0.1–0.3 m in 5 s, also when asked to run forward.
-- The slow IMU feedback roughly doubles the airborne time at Kp 32 and halves the
-  backward drift at Kp 64.
+- **Kp 64** flies longer (up to twice), but does not follow the speed command: it
+  drifts backward 0.06–0.3 m in 5 s, also when asked to run forward at 0.05–0.1 m/s.
+- The slow IMU feedback increases the airborne time at Kp 32 (1.4 to 3.4 times) and
+  reduces the backward drift at Kp 64 by a third to a half.
 - Solve times on a PC (one core): contact-force MPC + footstep MPC 0.6–1.0 ms,
   IK 0.2 ms, whole tick 1.2–1.9 ms (p50). On the Pi Zero 2W expect several times
   more, close to the 20 ms budget: not measured yet.

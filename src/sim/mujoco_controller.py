@@ -139,6 +139,11 @@ class MuJoCoController:
             vin_min=BAM_VIN_MIN,
             max_current=max_current,
         )
+        # The pinned bam looks up each joint's own friction force by joint index, but MuJoCo
+        # labels friction rows (efc_id) by dof index. With the free-floating trunk the two
+        # differ by 5, so the load-dependent friction used another joint's force. bam 1.2.0
+        # compares with dof_indexes; joint_indexes is not used for anything else after init.
+        self._bam.joint_indexes = self._bam.dof_indexes
         self._bam.reset(self._data.qpos)
         self._reset_actuator_state()
 
