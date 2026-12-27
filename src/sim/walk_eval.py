@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Evaluate a walk policy on the HD-1910 sim: 155 runs (5 commands x 31
 seeds, pushes <= 1.5 N) plus standing. A run counts as "walked" if it did not fall AND the mean speed
-along the command was at least half of the commanded one (a policy that just stands also survives).
+along the command was at least half of the commanded one (a policy that just stands also survives). "tracked" also asks for a mean yaw rate within 0.3 rad/s
+of the command (a policy that veers also walks).
 Usage (from the repository root):
   uv run --group sim python src/sim/walk_eval.py POLICY.onnx OUT.json"""
 import json, os, sys
@@ -76,13 +77,17 @@ def walked(r):
     return not r["fell"] and (not t.any() or float(m @ t / (t @ t)) >= 0.5)
 
 
+def tracked(r):
+    return walked(r) and abs(r["track"][2] - r["target"][2]) <= 0.3
+
+
 if __name__ == "__main__":
     with Pool(4) as p: R = p.map(f, J, chunksize=2)
     json.dump([dict(vel=j[0], seed=j[1], **r) for j, r in zip(J, R)], open(sys.argv[2], "w"))
-    tot = np.zeros(2, int)
+    tot = np.zeros(3, int)
     for v in V:
         r = [x for x, j in zip(R, J) if j[0] == v]
-        n = np.array([sum(not x["fell"] for x in r), sum(map(walked, r))]); tot += n * any(v)
+        n = np.array([sum(not x["fell"] for x in r), sum(map(walked, r)), sum(map(tracked, r))]); tot += n * any(v)
         ok = [x["track"] for x in r if not x["fell"]]
-        print(v, "target", np.round(r[0]["target"], 2), f"survived {n[0]}/31 walked {n[1]}/31 mean velocity", np.round(np.mean(ok, 0), 2) if ok else "-")
-    print("moving commands: survived %d, walked %d of 155" % tuple(tot))
+        print(v, "target", np.round(r[0]["target"], 2), f"survived {n[0]}/31 walked {n[1]}/31 tracked {n[2]}/31 mean velocity", np.round(np.mean(ok, 0), 2) if ok else "-")
+    print("moving commands: survived %d, walked %d, tracked %d of 155" % tuple(tot))
