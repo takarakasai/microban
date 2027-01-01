@@ -9,7 +9,8 @@ import numpy as np
 from ahrs.common.orientation import acc2q
 from bmi088 import BMI088
 import bmi088.bmi088 as _bmi_module
-from constants import IMU_MOUNT_QUAT
+from bmi088.params import GyroBandwidth
+from constants import IMU_GYRO_ODR_HZ, IMU_MOUNT_QUAT
 
 
 # Python defaults: ACC=0x18, GYRO=0x69
@@ -62,11 +63,12 @@ def quat_apply_inverse(quat: list[float], vec: list[float]) -> list[float]:
 class ThreadedIMUReader:
     """Reads BMI088 on a dedicated thread and exposes the latest sample snapshot."""
 
-    def __init__(self, i2c_bus: int, frequency_hz: float = 200.0, warn_interval_s: float = 1.0) -> None:
+    def __init__(self, i2c_bus: int, frequency_hz: float = 200.0, warn_interval_s: float = 1.0,
+                 gyro_odr_hz: int = IMU_GYRO_ODR_HZ) -> None:
         if frequency_hz <= 0:
             raise ValueError("frequency_hz must be > 0")
 
-        self._imu = BMI088(i2c_bus=i2c_bus)
+        self._imu = BMI088(i2c_bus=i2c_bus, gyro_bandwidth=GyroBandwidth[f"BANDWIDTH_{gyro_odr_hz}"])
         self._period_s = 1.0 / frequency_hz
         self._warn_interval_s = warn_interval_s
 

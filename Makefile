@@ -1,7 +1,8 @@
-.PHONY: sync setup run stop shutdown voltage imu sim viewer gamepad-headless-enable gamepad-headless-disable gamepad-map gamepad-test gamepad-map-local gamepad-test-local
+.PHONY: sync setup run stop shutdown voltage imu check-joints check-zero check-imu imu-delay sim viewer gamepad-headless-enable gamepad-headless-disable gamepad-map gamepad-test gamepad-map-local gamepad-test-local
 
 HOST ?= microban
 ID ?=
+ARGS ?=
 
 sync:
 	rsync -avz \
@@ -36,6 +37,21 @@ voltage: sync
 
 imu: sync
 	ssh -tt $(HOST) "bash -l -c 'cd microban && PYTHONPATH=src .venv/bin/python src/imu.py'"
+
+# Hardware checks before the first walk, in this order (docs/hd1910_first_walk.md).
+check-joints: sync
+	ssh -tt $(HOST) "bash -l -c 'cd microban && PYTHONPATH=src .venv/bin/python src/hw_check.py joints $(ARGS)'"
+
+check-zero: sync
+	ssh -tt $(HOST) "bash -l -c 'cd microban && PYTHONPATH=src .venv/bin/python src/hw_check.py zero $(ARGS)'"
+
+check-imu: sync
+	ssh -tt $(HOST) "bash -l -c 'cd microban && PYTHONPATH=src .venv/bin/python src/hw_check.py imu'"
+
+# Robot hanging. Copies the recording back to logs/ on this computer.
+imu-delay: sync
+	ssh -tt $(HOST) "bash -l -c 'cd microban && PYTHONPATH=src .venv/bin/python src/hw_check.py imu-delay $(ARGS)'"
+	mkdir -p logs && rsync -avz --include='imu_delay_*' --exclude='*' $(HOST):microban/logs/ logs/
 
 shutdown:
 	ssh -tt $(HOST) "sudo shutdown -h now"
