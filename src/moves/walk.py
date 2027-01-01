@@ -4,7 +4,7 @@
 import onnxruntime as ort
 import numpy as np
 
-from constants import MOTOR_TO_ID, KP_DEFAULT, KP_RL, OBSERVATION_DOF_ORDER
+from constants import MOTOR_TO_ID, KP_DEFAULT, KP_RL, OBSERVATION_DOF_ORDER, SERVO_MODEL
 from controller import ControllerProtocol
 from observer import Observation
 from moves.move import MotorCommand, Move, MoveState
@@ -14,8 +14,8 @@ from moves.move import MotorCommand, Move, MoveState
 # Note: requires to set observe_voltage = True in the Observer to log voltages
 LOGGING = False
 
-# Policy name
-AGENT_NAME = "walk.onnx"
+# Policy name: each policy is trained on the actuator model of one servo
+AGENT_NAME = "walk.onnx" if SERVO_MODEL == "hd1910" else "walk_xl330.onnx"
 
 
 class WalkMove(Move):
