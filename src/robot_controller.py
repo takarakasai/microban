@@ -6,6 +6,7 @@ import numpy as np
 from constants import (
     MOTOR_TO_ID,
     MOTOR_SIGN,
+    IMU_GYRO_ODR_HZ,
     IMU_I2C_BUS,
     PRESENT_CURRENT_UNIT_A,
     SERVO_MODEL,
@@ -21,7 +22,8 @@ class RobotController:
     """Servo bus + IMU. Angles in rad, velocities in rad/s, currents in A, joint frame
     as defined by MOTOR_SIGN (XL330 convention)."""
 
-    def __init__(self, serial_port: str = "/dev/ttyAMA0", baudrate: int = 1_000_000, timeout: float = 0.1) -> None:
+    def __init__(self, serial_port: str = "/dev/ttyAMA0", baudrate: int = 1_000_000, timeout: float = 0.1,
+                 gyro_odr_hz: int = IMU_GYRO_ODR_HZ) -> None:
         self._hd1910 = SERVO_MODEL == "hd1910"
         self._controller = make_servo_controller(serial_port, baudrate, timeout)
         self._id_to_sign: dict[int, float] = {MOTOR_TO_ID[name]: MOTOR_SIGN[name] for name in MOTOR_TO_ID}
@@ -31,7 +33,7 @@ class RobotController:
         self._id_to_offset: dict[int, float] = {
             MOTOR_TO_ID[name]: HD1910_ZERO_OFFSET.get(name, 0.0) if self._hd1910 else 0.0 for name in MOTOR_TO_ID
         }
-        self._imu_reader = ThreadedIMUReader(i2c_bus=IMU_I2C_BUS, frequency_hz=200.0)
+        self._imu_reader = ThreadedIMUReader(i2c_bus=IMU_I2C_BUS, frequency_hz=200.0, gyro_odr_hz=gyro_odr_hz)
         self._imu_reader.start()
 
     @property

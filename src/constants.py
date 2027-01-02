@@ -144,6 +144,12 @@ VTHETA_MAX_MOVING: float = 1.5
 # IMU (BMI088) I2C bus number on the Raspberry Pi
 IMU_I2C_BUS: int = 1
 
+# BMI088 gyro output rate [Hz]. It also sets the low-pass filter inside the sensor:
+# 100 -> 12 Hz, 200 -> 23 Hz, 400 -> 47 Hz, 1000 -> 116 Hz, 2000 -> 532 Hz (datasheet,
+# register 0x10). A lower cut-off means a later gyro. 100 is the driver library's default;
+# compare the others with `make imu-delay ARGS="--gyro-odr 1000"` before changing it.
+IMU_GYRO_ODR_HZ: int = 100
+
 # Rotation from trunk frame (body) to IMU sensor frame
 IMU_MOUNT_QUAT: tuple[float, float, float, float] = (0.5, -0.5, -0.5, 0.5)
 
