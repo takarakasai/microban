@@ -4,7 +4,8 @@ seeds, pushes <= 1.5 N) plus standing. A run counts as "walked" if it did not fa
 along the command was at least half of the commanded one (a policy that just stands also survives). "tracked" also asks for a mean yaw rate within 0.3 rad/s
 of the command (a policy that veers also walks).
 Usage (from the repository root):
-  uv run --group sim python src/sim/walk_eval.py POLICY.onnx OUT.json"""
+  uv run --group sim python src/sim/walk_eval.py POLICY.onnx OUT.json
+  ... --delays        sweep the IMU delay instead (8 seeds per command and delay)"""
 import json, os, sys
 sys.path[:0] = ["src"]
 from multiprocessing import Pool
@@ -19,7 +20,7 @@ def push(seed, fmax):
     return ["--push", f"{t:.3f}", f"{f*np.cos(a):.4f}", f"{f*np.sin(a):.4f}"]
 
 
-def policy(vel, seed, seconds=8.0, squat=False):
+def policy(vel, seed, seconds=8.0, squat=False, gyro_ticks=3, quat_ticks=4):
     """Default ONNX walk (or squat) through microban's own observer and moves."""
     import mujoco
     from constants import MOTOR_TO_ID
@@ -28,7 +29,7 @@ def policy(vel, seed, seconds=8.0, squat=False):
     from observer import Observation, Observer
     from sim.mujoco_controller import MuJoCoController
     c = MuJoCoController("src/model/mjcf/scene_hd1910.xml", delay_act_steps=2, delay_vel_ticks=1,
-                         delay_gyro_ticks=3, delay_quat_ticks=4, headless=True)
+                         delay_gyro_ticks=gyro_ticks, delay_quat_ticks=quat_ticks, headless=True)
     c.reset()
     if squat:
         from moves.squat import SquatMove
@@ -81,7 +82,26 @@ def tracked(r):
     return walked(r) and abs(r["track"][2] - r["target"][2]) <= 0.3
 
 
+IMU_TICKS = [(0, 0), (2, 2), (3, 4), (4, 4), (5, 5), (5, 6), (6, 6), (7, 7), (8, 8)]  # 20 ms each
+SWEEP = [(d, v, s) for d in IMU_TICKS for v in V[:5] for s in range(8)]
+
+
+def g(j): return policy(j[1], j[2], gyro_ticks=j[0][0], quat_ticks=j[0][1])
+
+
+def sweep():
+    with Pool(4) as p: R = p.map(g, SWEEP, chunksize=2)
+    json.dump([dict(imu_ticks=j[0], vel=j[1], seed=j[2], **r) for j, r in zip(SWEEP, R)], open(sys.argv[2], "w"))
+    for d in IMU_TICKS:
+        r = [x for x, j in zip(R, SWEEP) if j[0] == d]
+        per = [sum(tracked(x) for x, j in zip(R, SWEEP) if j[0] == d and j[1] == v) for v in V[:5]]
+        print("gyro %3d ms, gravity %3d ms: survived %d tracked %d of %d, per command %s, mean tilt %.1f max %.0f deg" % (
+            d[0] * 20, d[1] * 20, sum(not x["fell"] for x in r), sum(per), len(r), per,
+            np.mean([x["tilt_rms_deg"] for x in r]), max(x["tilt_max_deg"] for x in r)))
+
+
 if __name__ == "__main__":
+    if "--delays" in sys.argv: sweep(); sys.exit()
     with Pool(4) as p: R = p.map(f, J, chunksize=2)
     json.dump([dict(vel=j[0], seed=j[1], **r) for j, r in zip(J, R)], open(sys.argv[2], "w"))
     tot = np.zeros(3, int)
